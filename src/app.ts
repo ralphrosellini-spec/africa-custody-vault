@@ -14,6 +14,7 @@ import { getDashboardHtml } from './views/dashboard.js';
 import { WalletService } from './services/WalletService.js';
 import { DepositService } from './services/DepositService.js';
 import { SweepService } from './services/SweepService.js';
+import { ReconciliationService } from './services/ReconciliationService.js';
 import { eventEmitter } from './events/EventEmitter.js';
 import { Network, Asset } from './types/index.js';
 
@@ -79,6 +80,7 @@ export function createApp(): express.Application {
   const demoWalletService = new WalletService();
   const demoDepositService = new DepositService();
   const demoSweepService = new SweepService();
+  const demoReconciliationService = new ReconciliationService();
 
   app.post('/demo/derive', async (req: Request, res: Response) => {
     try {
@@ -190,6 +192,16 @@ export function createApp(): express.Application {
       const balances = await svc.getUserBalance(extId);
       const withdrawals = await svc.getWithdrawalsByUser(extId);
       res.json({ success: true, data: { balances, recentWithdrawals: withdrawals.slice(0, 10) } });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  // ---- Demo endpoint for reconciliation (Phase 4) ----
+  app.get('/demo/reconciliation', async (_req: Request, res: Response) => {
+    try {
+      const report = await demoReconciliationService.runReconciliation();
+      res.json({ success: true, data: report });
     } catch (err) {
       res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
     }

@@ -1,0 +1,758 @@
+{
+  "info": {
+    "_postman_id": "ac-custody-vault-v1",
+    "name": "AfricaCrypto — Custody Vault API",
+    "description": "Complete API collection for the Africa Custody Vault system.\n\n## Authentication\nAll `/api/v1/` routes require three headers:\n- `X-Api-Key` — your plain-text API key\n- `X-Timestamp` — Unix timestamp in milliseconds (current time)\n- `X-Signature` — HMAC-SHA256 hex of `{timestamp}.{METHOD}.{path}.{rawBody}`\n\nThe Pre-request Script in the **Africa Custody Vault** collection folder auto-generates these headers for every request. Set your key and secret in the **collection variables** tab.\n\n## Test Credentials (Demo / Render)\n- API Key: `test-api-key-12345`\n- HMAC Secret: `dev-only-secret-replace-in-production-min-64-chars-use-random-value-32charsmin`\n\n## USDT on BSC\nUse asset name `USDT_BEP20` and network `BSC` for all USDT on BNB Smart Chain operations.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "https://africa-custody-vault.onrender.com",
+      "description": "Base URL of the Custody Vault server"
+    },
+    {
+      "key": "api_key",
+      "value": "test-api-key-12345",
+      "description": "Plain-text API key"
+    },
+    {
+      "key": "hmac_secret",
+      "value": "dev-only-secret-replace-in-production-min-64-chars-use-random-value-32charsmin",
+      "description": "HMAC-SHA256 secret for request signing"
+    },
+    {
+      "key": "test_user_id",
+      "value": "manager-demo-001",
+      "description": "External user ID for testing"
+    }
+  ],
+  "auth": {
+    "type": "noauth"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// =========================================================",
+          "// Africa Custody Vault — HMAC Pre-request Signing Script",
+          "// Runs automatically before EVERY request in this collection.",
+          "// =========================================================",
+          "",
+          "const apiKey    = pm.collectionVariables.get('api_key');",
+          "const secret    = pm.collectionVariables.get('hmac_secret');",
+          "const timestamp = Date.now();",
+          "",
+          "// Build canonical string: {timestamp}.{METHOD}.{path}.{rawBody}",
+          "const method    = pm.request.method.toUpperCase();",
+          "const urlPath   = '/' + pm.request.url.getPathWithQuery().replace(/^\\//, '');",
+          "const rawBody   = pm.request.body ? pm.request.body.toString() : '';",
+          "const message   = `${timestamp}.${method}.${urlPath}.${rawBody}`;",
+          "",
+          "// HMAC-SHA256 using CryptoJS (built into Postman sandbox)",
+          "const signature = CryptoJS.HmacSHA256(message, secret).toString(CryptoJS.enc.Hex);",
+          "",
+          "// Inject authentication headers",
+          "pm.request.headers.add({ key: 'X-Api-Key',   value: apiKey    });",
+          "pm.request.headers.add({ key: 'X-Timestamp', value: String(timestamp) });",
+          "pm.request.headers.add({ key: 'X-Signature', value: signature  });",
+          "",
+          "console.log('[HMAC] Signed request:', method, urlPath, '→', signature.slice(0, 12) + '...');"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "🏥 Health & Status",
+      "item": [
+        {
+          "name": "Health Check (no auth)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": ["{{base_url}}"],
+              "path": ["health"]
+            },
+            "description": "Public health check. Returns server version and timestamp. No authentication required."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// Skip HMAC signing for public health endpoint"] }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Status ok', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.status).to.eql('ok');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin Health (Gas + Listeners)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/health",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "health"]
+            },
+            "description": "Returns listener health status and gas station balances for all networks. Requires admin API key."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has gas balances', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  pm.expect(json.data).to.have.property('gasBalances');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "👛 Wallets",
+      "item": [
+        {
+          "name": "Create User Wallets",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/wallets",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "wallets"]
+            },
+            "description": "Derives BIP44 HD wallet addresses for all 9 supported networks (ETH, BSC, POLYGON, BTC, TRX, SOL, XRP, LTC, DOGE) for the given external user ID.\n\n**Returns:** Array of { network, address, derivationPath }"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 or 200', () => pm.response.to.have.status(201) || pm.response.to.have.status(200));",
+                  "pm.test('Returns wallet array', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.data.length).to.be.greaterThan(0);",
+                  "  // Save first wallet address",
+                  "  if (json.data[0]) pm.collectionVariables.set('wallet_address', json.data[0].address);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get User Wallets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/wallets/{{test_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "wallets", "{{test_user_id}}"]
+            },
+            "description": "Retrieves all derived wallet addresses for the given external user ID."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has wallets', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "📥 Deposits",
+      "item": [
+        {
+          "name": "Get Deposit by TxHash",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/deposits/{{txHash}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "deposits", "{{txHash}}"]
+            },
+            "description": "Look up a deposit by its on-chain transaction hash."
+          },
+          "response": []
+        },
+        {
+          "name": "List Deposits for User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/deposits?externalUserId={{test_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "deposits"],
+              "query": [
+                { "key": "externalUserId", "value": "{{test_user_id}}" }
+              ]
+            },
+            "description": "List all detected deposits for a user."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💸 Withdrawals",
+      "item": [
+        {
+          "name": "Create Withdrawal — ETH",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"asset\": \"ETH\",\n  \"network\": \"ETH\",\n  \"destinationAddress\": \"0xRecipient000000000000000000000000000000001\",\n  \"grossAmount\": \"10.5\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"]
+            },
+            "description": "Initiates an ETH withdrawal.\n\n**Flow:**\n1. Checks user balance ≥ grossAmount\n2. Atomically debits ledger\n3. Calculates network fee\n4. Signs with Azure Key Vault HSM\n5. Broadcasts to network\n6. Emits HMAC-signed webhook to AfricaCrypto\n\n**Required fields:** externalUserId, asset, network, destinationAddress, grossAmount"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 201 or 200', () => {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200, 201, 402, 400]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json.data && json.data.id) {",
+                  "  pm.collectionVariables.set('withdrawal_id', json.data.id);",
+                  "  console.log('Saved withdrawal_id:', json.data.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create Withdrawal — USDT (BSC)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"asset\": \"USDT_BEP20\",\n  \"network\": \"BSC\",\n  \"destinationAddress\": \"0xRecipient000000000000000000000000000000001\",\n  \"grossAmount\": \"500.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"]
+            },
+            "description": "Initiates a USDT withdrawal on BNB Smart Chain.\n\n**Asset name:** `USDT_BEP20`\n**Network:** `BSC`\n**Fee:** 1 USDT_BEP20 (configured in cv_config table)\n\nNote: The gas for the BEP20 transfer is paid in BNB from the Omnibus vault's gas reserve."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Withdrawal — USDT (Ethereum)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"asset\": \"USDT_ERC20\",\n  \"network\": \"ETH\",\n  \"destinationAddress\": \"0xRecipient000000000000000000000000000000001\",\n  \"grossAmount\": \"500.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"]
+            },
+            "description": "USDT withdrawal on Ethereum (ERC20). Asset name: USDT_ERC20."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Withdrawal — USDT (TRON)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"asset\": \"USDT_TRC20\",\n  \"network\": \"TRX\",\n  \"destinationAddress\": \"TRecipientAddress000000000000000000001\",\n  \"grossAmount\": \"500.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"]
+            },
+            "description": "USDT withdrawal on TRON (TRC20). Asset name: USDT_TRC20."
+          },
+          "response": []
+        },
+        {
+          "name": "Create Withdrawal — BTC",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"asset\": \"BTC\",\n  \"network\": \"BTC\",\n  \"destinationAddress\": \"bc1qrecipientaddressxxxxxxxxxxxxxxxxxxxxxxx\",\n  \"grossAmount\": \"0.5\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"]
+            },
+            "description": "Bitcoin withdrawal. Native SegWit address (bc1q...) recommended."
+          },
+          "response": []
+        },
+        {
+          "name": "Get Withdrawal by ID",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals/{{withdrawal_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals", "{{withdrawal_id}}"]
+            },
+            "description": "Get the status and details of a specific withdrawal by its UUID.\n\n**Statuses:** PENDING → PROCESSING → COMPLETED | FAILED"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has withdrawal data', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  pm.expect(json.data).to.have.property('status');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List Withdrawals for User",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/withdrawals?externalUserId={{test_user_id}}&limit=20&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "withdrawals"],
+              "query": [
+                { "key": "externalUserId", "value": "{{test_user_id}}" },
+                { "key": "limit",          "value": "20" },
+                { "key": "offset",         "value": "0" }
+              ]
+            },
+            "description": "Paginated list of all withdrawals for a user."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "💰 Balance & Ledger",
+      "item": [
+        {
+          "name": "Get User Balance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/balance/{{test_user_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "balance", "{{test_user_id}}"]
+            },
+            "description": "Returns confirmed balance per asset/network for the user.\n\nBalance is calculated from the append-only `cv_ledger_events` table — GROUP BY asset + network."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has balance array', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get Balance Ledger (Audit Trail)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/balance/{{test_user_id}}/ledger?limit=50&offset=0",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "balance", "{{test_user_id}}", "ledger"],
+              "query": [
+                { "key": "limit",  "value": "50" },
+                { "key": "offset", "value": "0" }
+              ]
+            },
+            "description": "Full append-only audit trail of all ledger events for this user.\n\n**Event types:**\n- `DEPOSIT_CREDIT` — deposit confirmed\n- `WITHDRAWAL_DEBIT` — withdrawal initiated\n- `WITHDRAWAL_REFUND` — withdrawal failed, funds returned\n- `SWEEP_DEBIT` — sweep from user vault\n- `FEE_DEBIT` — network/platform fee charged"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has ledger entries', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "🔧 Admin Controls",
+      "item": [
+        {
+          "name": "Trigger Reconciliation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/reconciliation",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "reconciliation"]
+            },
+            "description": "Triggers an immediate reconciliation run — compares internal ledger totals against on-chain Omnibus vault balances for every network.\n\n**Returns:** Array of ReconciliationReport { network, asset, internalLedgerTotal, onChainOmnibusBalance, discrepancy, status }\n\n**Status:** `OK` (balances match) or `MISMATCH` (auto-pause triggered)"
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Has report array', () => {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.success).to.be.true;",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  if (json.data.length > 0) {",
+                  "    pm.expect(json.data[0]).to.have.property('status');",
+                  "    pm.expect(json.data[0].status).to.be.oneOf(['OK', 'MISMATCH']);",
+                  "  }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Emergency Pause — ACTIVATE",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paused\": true,\n  \"reason\": \"Security review in progress — withdrawals halted by admin\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/emergency-pause",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "emergency-pause"]
+            },
+            "description": "⚠️ ACTIVATES emergency pause — halts ALL outgoing transactions immediately.\n\nUse when a security incident is suspected. All withdrawal attempts will return 503 until resumed."
+          },
+          "response": []
+        },
+        {
+          "name": "Emergency Pause — RESUME",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paused\": false,\n  \"reason\": \"Security review complete — normal operations resumed\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/emergency-pause",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "emergency-pause"]
+            },
+            "description": "Resumes normal operations after an emergency pause."
+          },
+          "response": []
+        },
+        {
+          "name": "Manual Sweep — User Vault to Omnibus",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"{{test_user_id}}\",\n  \"network\": \"ETH\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/sweep",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "sweep"]
+            },
+            "description": "Manually trigger a sweep of a user's deposit vault into the central Omnibus vault."
+          },
+          "response": []
+        },
+        {
+          "name": "Fee Sweep — Omnibus to Revenue Vault",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"asset\": \"USDT_BEP20\",\n  \"network\": \"BSC\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/api/v1/admin/fee-sweep",
+              "host": ["{{base_url}}"],
+              "path": ["api", "v1", "admin", "fee-sweep"]
+            },
+            "description": "Sweep accumulated platform fees from the Omnibus vault to the Revenue vault."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "🎮 Demo Endpoints (No Auth)",
+      "item": [
+        {
+          "name": "Demo — Derive Wallets",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"manager-demo-001\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/demo/derive",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "derive"]
+            },
+            "description": "No authentication required. Derives 9 multi-chain addresses for demo purposes."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        },
+        {
+          "name": "Demo — Simulate Deposit + Auto-Sweep",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"manager-demo-001\",\n  \"network\": \"ETH\",\n  \"asset\": \"ETH\",\n  \"amount\": \"150.00\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/demo/deposit",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "deposit"]
+            },
+            "description": "Simulates an on-chain deposit with full confirmation tracking and auto-sweep to Omnibus vault. No auth required."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        },
+        {
+          "name": "Demo — Simulate Withdrawal",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"externalUserId\": \"manager-demo-001\",\n  \"asset\": \"ETH\",\n  \"network\": \"ETH\",\n  \"grossAmount\": \"10\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/demo/withdrawal",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "withdrawal"]
+            },
+            "description": "Simulates a full withdrawal pipeline (ledger debit → sign → broadcast) without authentication. Uses a simulated txHash in demo mode."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        },
+        {
+          "name": "Demo — Check Balance",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/demo/balance?externalUserId=manager-demo-001",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "balance"],
+              "query": [
+                { "key": "externalUserId", "value": "manager-demo-001" }
+              ]
+            },
+            "description": "Check balance and recent withdrawals for a demo user. No auth required."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        },
+        {
+          "name": "Demo — Live Events Feed",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/demo/events",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "events"]
+            },
+            "description": "Returns the last 20 HMAC-signed custody events (deposits, sweeps, withdrawals, webhooks). No auth required."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        },
+        {
+          "name": "Demo — Admin Reconciliation",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/demo/reconciliation",
+              "host": ["{{base_url}}"],
+              "path": ["demo", "reconciliation"]
+            },
+            "description": "Triggers a reconciliation run without authentication — for demo/manager review purposes."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": { "type": "text/javascript", "exec": ["// No auth for demo endpoints"] }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

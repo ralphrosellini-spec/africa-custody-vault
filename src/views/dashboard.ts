@@ -573,6 +573,134 @@ export function getDashboardHtml(): string {
       </div>
     </div>
 
+    <!-- Phase 4: Admin Controls & Reconciliation Engine -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">🔍</div>
+        <div>
+          <div class="card-title">Phase 4: Admin Controls & Reconciliation Engine</div>
+          <div class="card-subtitle">Ledger vs on-chain balance check, emergency circuit breaker, Postman API collection</div>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
+
+        <!-- Reconciliation -->
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
+            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">Reconciliation Engine</div>
+            <p style="font-size:0.88rem; color:#d1d5db; margin-bottom:1rem; line-height:1.5;">Compares internal ledger totals against on-chain Omnibus Vault balances for all 9 networks. Any mismatch triggers automatic emergency pause.</p>
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+              <button id="runReconciliationBtn" class="btn-primary" style="font-size:0.82rem; padding:0.5rem 1rem;">▶ Run Reconciliation</button>
+              <span id="reconLoader" style="display:none; color:#06b6d4; font-size:0.82rem; align-self:center;">⟳ Running...</span>
+            </div>
+          </div>
+          <div id="reconciliationResult" style="display:none; background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1rem;">
+            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.5rem;">RECONCILIATION REPORT</div>
+            <pre id="reconciliationPre" style="font-family:var(--font-mono); font-size:0.78rem; color:#10b981; white-space:pre-wrap; word-break:break-word; max-height:300px; overflow-y:auto;"></pre>
+          </div>
+        </div>
+
+        <!-- Emergency Pause + API Info -->
+        <div style="display:flex; flex-direction:column; gap:1rem;">
+          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
+            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">Emergency Circuit Breaker</div>
+            <p style="font-size:0.88rem; color:#d1d5db; margin-bottom:1rem; line-height:1.5;">Instantly halt all outgoing transactions. Use during security incidents. All withdrawal attempts return 503 until resumed.</p>
+            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+              <button id="pauseBtn" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:0.5rem 1rem; font-size:0.82rem; cursor:pointer; font-weight:600;">⛔ Activate Pause</button>
+              <button id="resumeBtn" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:0.5rem 1rem; font-size:0.82rem; cursor:pointer; font-weight:600;">✅ Resume</button>
+            </div>
+            <div id="pauseStatus" style="margin-top:0.75rem; font-size:0.82rem; font-family:var(--font-mono); color:#94a3b8;"></div>
+          </div>
+
+          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
+            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">API Integration Details</div>
+            <div style="font-size:0.82rem; color:#d1d5db; line-height:1.7;">
+              <div>📦 <strong>Postman Collection</strong> — ready to import</div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:#06b6d4; margin:0.3rem 0 0.6rem 1.2rem;">postman/AfricaCrypto_CustodyVault.postman_collection.json</div>
+              <div>🔑 <strong>Test API Key:</strong></div>
+              <div style="font-family:var(--font-mono); font-size:0.75rem; color:#10b981; margin:0.2rem 0 0.6rem 1.2rem;">test-api-key-12345</div>
+              <div>🔐 <strong>Signing:</strong> HMAC-SHA256</div>
+              <div style="font-family:var(--font-mono); font-size:0.72rem; color:#9ca3af; margin:0.2rem 0 0 1.2rem;">{timestamp}.{METHOD}.{path}.{body}</div>
+              <div style="margin-top:0.6rem;">💱 <strong>USDT on BSC asset name:</strong> <span style="font-family:var(--font-mono); color:#f59e0b;">USDT_BEP20</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- API Endpoint Reference -->
+      <div style="margin-top:1.5rem; background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
+        <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">All Authenticated Endpoints</div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
+            <thead>
+              <tr style="border-bottom:1px solid #1f2937;">
+                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600; white-space:nowrap;">Method</th>
+                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Endpoint</th>
+                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Auth</th>
+                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#3b82f6; font-weight:700; font-family:var(--font-mono);">POST</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/wallets</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Derive BIP44 deposit addresses (9 networks)</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/wallets/:userId</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Get all wallet addresses for a user</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#3b82f6; font-weight:700; font-family:var(--font-mono);">POST</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/withdrawals</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Atomic debit → HSM sign → broadcast → webhook</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/withdrawals/:id</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Get withdrawal status (PENDING/PROCESSING/COMPLETED/FAILED)</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/balance/:userId</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Current balance per asset/network from ledger</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/balance/:userId/ledger</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Full append-only audit trail (all ledger events)</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/health</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Gas station balances + blockchain listener status</td>
+              </tr>
+              <tr style="border-bottom:1px solid #111827;">
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/reconciliation</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Ledger vs on-chain balance reconciliation report</td>
+              </tr>
+              <tr>
+                <td style="padding:0.5rem 0.75rem;"><span style="color:#ef4444; font-weight:700; font-family:var(--font-mono);">POST</span></td>
+                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/emergency-pause</td>
+                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
+                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Emergency circuit breaker — block all outgoing transactions</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
     <!-- Footer -->
     <footer>
       <div>AfricaCrypto Custody Vault • Built for High Security & Reliability</div>
@@ -778,6 +906,78 @@ export function getDashboardHtml(): string {
 
     // Auto trigger on initial load for preview
     deriveBtn.click();
+
+    // ── Phase 4: Reconciliation & Emergency Pause handlers ──────────────────
+    const runReconciliationBtn = document.getElementById('runReconciliationBtn');
+    const reconLoader          = document.getElementById('reconLoader');
+    const reconciliationResult = document.getElementById('reconciliationResult');
+    const reconciliationPre    = document.getElementById('reconciliationPre');
+    const pauseBtn             = document.getElementById('pauseBtn');
+    const resumeBtn            = document.getElementById('resumeBtn');
+    const pauseStatus          = document.getElementById('pauseStatus');
+
+    runReconciliationBtn.addEventListener('click', async () => {
+      reconLoader.style.display = 'inline';
+      runReconciliationBtn.disabled = true;
+      reconciliationResult.style.display = 'none';
+      try {
+        const resp = await fetch('/demo/reconciliation');
+        const json = await resp.json();
+        reconciliationResult.style.display = 'block';
+        if (json.success && Array.isArray(json.data)) {
+          const rows = json.data.map(r => {
+            const icon = r.status === 'OK' ? '✅' : '⚠️ MISMATCH';
+            return \`[\${icon}] \${r.network}/\${r.asset}\\n  Internal: \${r.internalLedgerTotal}\\n  On-chain: \${r.onChainOmnibusBalance}\\n  Delta:    \${r.discrepancy}\\n  At:       \${r.runAt}\`;
+          });
+          reconciliationPre.style.color = json.data.some(r => r.status === 'MISMATCH') ? '#ef4444' : '#10b981';
+          reconciliationPre.textContent = rows.length > 0 ? rows.join('\\n\\n') : 'No networks registered in demo mode.';
+        } else {
+          reconciliationPre.style.color = '#ef4444';
+          reconciliationPre.textContent = JSON.stringify(json, null, 2);
+        }
+      } catch (err) {
+        reconciliationResult.style.display = 'block';
+        reconciliationPre.style.color = '#ef4444';
+        reconciliationPre.textContent = 'Error: ' + err.message;
+      } finally {
+        reconLoader.style.display = 'none';
+        runReconciliationBtn.disabled = false;
+      }
+    });
+
+    pauseBtn.addEventListener('click', async () => {
+      pauseStatus.textContent = 'Activating emergency pause...';
+      try {
+        const resp = await fetch('/api/v1/admin/emergency-pause', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key-12345', 'X-Timestamp': String(Date.now()), 'X-Signature': 'demo' },
+          body: JSON.stringify({ paused: true, reason: 'Manual pause from dashboard' })
+        });
+        const json = await resp.json();
+        pauseStatus.style.color = '#ef4444';
+        pauseStatus.textContent = json.success ? '⛔ PAUSED — All outgoing transactions blocked' : ('Error: ' + (json.error || 'Failed'));
+      } catch (err) {
+        pauseStatus.style.color = '#ef4444';
+        pauseStatus.textContent = 'Note: Auth headers required for real pause. Use Postman collection for authenticated calls.';
+      }
+    });
+
+    resumeBtn.addEventListener('click', async () => {
+      pauseStatus.textContent = 'Resuming operations...';
+      try {
+        const resp = await fetch('/api/v1/admin/emergency-pause', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key-12345', 'X-Timestamp': String(Date.now()), 'X-Signature': 'demo' },
+          body: JSON.stringify({ paused: false, reason: 'Manual resume from dashboard' })
+        });
+        const json = await resp.json();
+        pauseStatus.style.color = '#10b981';
+        pauseStatus.textContent = json.success ? '✅ RESUMED — Normal operations active' : ('Error: ' + (json.error || 'Failed'));
+      } catch (err) {
+        pauseStatus.style.color = '#10b981';
+        pauseStatus.textContent = 'Note: Use Postman collection with HMAC signing for authenticated calls.';
+      }
+    });
   </script>
 </body>
 </html>`;
