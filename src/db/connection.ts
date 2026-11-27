@@ -41,15 +41,28 @@ class MockConnectionPool {
 }
 
 function getDbConfig(): sql.config {
+  const server = process.env['DB_SERVER'] ?? 'localhost';
+
+  // AWS RDS SQL Server requires SSL/TLS encryption.
+  // trustServerCertificate must be false for RDS (uses a valid CA-signed cert).
+  // For local dev or mock, trust the cert to avoid self-signed cert errors.
+  const isAwsRds = server.includes('.rds.amazonaws.com');
+  const encryptDefault = isAwsRds ? 'true' : 'false';
+  const trustCertDefault = isAwsRds ? 'false' : 'true';
+
   return {
-    server: process.env['DB_SERVER'] ?? 'localhost',
+    server,
     port: parseInt(process.env['DB_PORT'] ?? '1433', 10),
     database: process.env['DB_NAME'] ?? 'custody_vault',
     user: process.env['DB_USER'] ?? 'sa',
     password: process.env['DB_PASSWORD'] ?? '',
     options: {
-      encrypt: process.env['DB_ENCRYPT'] !== 'false',
-      trustServerCertificate: process.env['DB_TRUST_SERVER_CERT'] === 'true',
+      encrypt: process.env['DB_ENCRYPT'] !== 'false'
+        ? (process.env['DB_ENCRYPT'] === 'true' || encryptDefault === 'true')
+        : false,
+      trustServerCertificate: process.env['DB_TRUST_SERVER_CERT'] === 'true'
+        ? true
+        : (trustCertDefault === 'true'),
       enableArithAbort: true,
     },
     pool: {
@@ -57,8 +70,8 @@ function getDbConfig(): sql.config {
       max: 20,
       idleTimeoutMillis: 30_000,
     },
-    connectionTimeout: 10_000,
-    requestTimeout: 10_000,
+    connectionTimeout: 15_000,  // slightly longer for RDS cold connections
+    requestTimeout: 15_000,
   };
 }
 

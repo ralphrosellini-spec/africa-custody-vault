@@ -27,6 +27,7 @@
     "prepare": "husky"
   },
   "dependencies": {
+    "@aws-sdk/client-secrets-manager": "^3.1178.0",
     "@azure/identity": "^4.4.1",
     "@azure/keyvault-secrets": "^4.8.0",
     "@solana/web3.js": "^1.95.3",

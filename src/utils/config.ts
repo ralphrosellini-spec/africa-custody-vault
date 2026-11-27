@@ -1,7 +1,5 @@
 import dotenv from 'dotenv';
 import { z } from 'zod';
-import { DefaultAzureCredential } from '@azure/identity';
-import { SecretClient } from '@azure/keyvault-secrets';
 
 // Load .env file for local development
 dotenv.config();
@@ -12,7 +10,7 @@ export const configSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly']).default('info'),
 
-  // Database
+  // Database (AWS RDS SQL Server)
   DB_SERVER: z.string().default('localhost'),
   DB_PORT: z.coerce.number().int().positive().default(1433),
   DB_NAME: z.string().default('custody_vault'),
@@ -25,12 +23,12 @@ export const configSchema = z.object({
     .preprocess((val) => val === 'true' || val === true || val === '1', z.boolean())
     .default(true),
 
-  // Azure Key Vault
-  AZURE_KEY_VAULT_URL: z.string().url().default('https://dev-vault.vault.azure.net'),
-  AZURE_TENANT_ID: z.string().optional(),
-  AZURE_CLIENT_ID: z.string().optional(),
-  AZURE_CLIENT_SECRET: z.string().optional(),
+  // AWS — Secrets Manager + KMS
+  // No access key/secret key — IAM Role on Tokyo server handles auth automatically.
+  AWS_REGION: z.string().default('ap-northeast-1'),
+  SECRET_NAME: z.string().default('custody-vault-master-seed'),
   MASTER_SEED_SECRET_NAME: z.string().default('custody-vault-master-seed'),
+  KMS_KEY_ID: z.string().optional(),
 
   // RabbitMQ
   RABBITMQ_URL: z.string().default('amqp://guest:guest@localhost:5672'),
@@ -87,7 +85,8 @@ export const configSchema = z.object({
 export type Config = z.infer<typeof configSchema>;
 
 /**
- * Validates environment variables or Key Vault overrides against the schema.
+/**
+ * Validates environment variables against the schema.
  */
 function validateConfig(raw: Record<string, unknown>): Config {
   const result = configSchema.safeParse(raw);
@@ -101,73 +100,24 @@ function validateConfig(raw: Record<string, unknown>): Config {
 }
 
 /**
- * Fetches required secrets from Azure Key Vault when running in production.
- */
-export async function fetchAzureKeyVaultSecrets(vaultUrl: string): Promise<Record<string, string>> {
-  const secrets: Record<string, string> = {};
-  const credential = new DefaultAzureCredential();
-  const client = new SecretClient(vaultUrl, credential);
-
-  const secretNamesToFetch = [
-    { envKey: 'DB_PASSWORD', secretName: 'db-password' },
-    { envKey: 'HMAC_SECRET', secretName: 'hmac-secret' },
-    { envKey: 'TRON_API_KEY', secretName: 'tron-api-key' },
-  ];
-
-  for (const { envKey, secretName } of secretNamesToFetch) {
-    try {
-      const secret = await client.getSecret(secretName);
-      if (secret.value) {
-        secrets[envKey] = secret.value;
-      }
-    } catch (error) {
-      // If secret doesn't exist in Key Vault, fall back to process.env if present
-      if (!process.env[envKey]) {
-        throw new Error(
-          `[Config Error] Failed to retrieve required secret "${secretName}" from Azure Key Vault: ${
-            error instanceof Error ? error.message : String(error)
-          }`
-        );
-      }
-    }
-  }
-
-  return secrets;
-}
-
-/**
  * Global frozen config instance.
+ * All secrets (DB password, HMAC secret, etc.) come from environment variables
+ * which are set directly on the Tokyo server or via AWS Secrets Manager
+ * at deploy time. No Azure SDK calls needed here.
  */
 let currentConfig: Config;
 
 try {
-  // Initial parsing using environment variables
   currentConfig = validateConfig(process.env);
 } catch (initialError) {
-  // If in production and secrets might need to be loaded from AKV before full validation,
-  // we defer throwing if AZURE_KEY_VAULT_URL is present, otherwise throw immediately.
-  if (process.env.NODE_ENV === 'production' && process.env.AZURE_KEY_VAULT_URL) {
-    // Will be populated when initializeConfig() is called
-    currentConfig = {} as Config;
-  } else {
-    throw initialError;
-  }
+  throw initialError;
 }
 
 /**
- * Production bootstrap initializer to load secrets from Azure Key Vault.
+ * Re-validates and returns the current config.
+ * Call this after dynamically updating process.env (e.g. in tests).
  */
 export async function initializeConfig(): Promise<Config> {
-  const isProd = process.env.NODE_ENV === 'production';
-  const akvUrl = process.env.AZURE_KEY_VAULT_URL;
-
-  if (isProd && akvUrl) {
-    const akvSecrets = await fetchAzureKeyVaultSecrets(akvUrl);
-    for (const [k, v] of Object.entries(akvSecrets)) {
-      process.env[k] = v;
-    }
-  }
-
   currentConfig = validateConfig(process.env);
   return currentConfig;
 }

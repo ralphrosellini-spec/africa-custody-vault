@@ -6,7 +6,7 @@
 // ============================================================
 
 import { logger } from '../utils/logger.js';
-import { akvClient } from './AzureKeyVaultClient.js';
+import { akvClient } from './AwsSecretsClient.js';
 import { derivePrivateKey } from './Deriver.js';
 import { getAdapter } from '../chains/index.js';
 
@@ -44,7 +44,8 @@ export interface SignParams {
  * Sign a transaction and broadcast it to the network.
  *
  * Security flow:
- * 1. Fetch master seed from Azure Key Vault (in-memory, cached with TTL)
+ * 1. Fetch master seed from AWS Secrets Manager (in-memory, cached with TTL)
+ *    IAM Role on Tokyo server provides credentials — no access key in code.
  * 2. Derive child private key in-memory
  * 3. Build + sign transaction using chain adapter
  * 4. Broadcast signed transaction
@@ -67,7 +68,7 @@ export async function signAndBroadcast(params: SignParams): Promise<string> {
   try {
     adapter = getAdapter(network);
   } catch (adapterErr) {
-    if (process.env['AZURE_KEYVAULT_URL']?.includes('dev-vault') || !process.env['ALCHEMY_ETH_RPC']) {
+    if (process.env['NODE_ENV'] === 'development' || process.env['NODE_ENV'] === 'test' || !process.env['ALCHEMY_ETH_RPC']) {
       const simTxHash = `0xwd_sim_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
       logger.info('[Signer] Simulated broadcast recorded (demo mode)', { network, txHash: simTxHash });
       return simTxHash;
@@ -77,7 +78,7 @@ export async function signAndBroadcast(params: SignParams): Promise<string> {
   let privateKey: Buffer | null = null;
 
   try {
-    // 1. Get master seed from Azure Key Vault
+    // 1. Get master seed from AWS Secrets Manager (via IAM Role — no credentials in code)
     const masterSeed = await akvClient.getMasterSeed();
 
     // 2. Derive child private key (in-memory only)
