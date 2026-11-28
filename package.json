@@ -23,6 +23,7 @@
     "test:client": "ts-node scripts/test-client.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "ts-node scripts/migrate.ts",
+    "verify:setup": "ts-node scripts/verify-setup.ts",
     "audit": "npm audit --audit-level=high",
     "prepare": "husky"
   },
