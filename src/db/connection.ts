@@ -41,7 +41,7 @@ class MockConnectionPool {
 }
 
 function getDbConfig(): sql.config {
-  const server = process.env['DB_SERVER'] ?? 'localhost';
+  const server = process.env['DB_SERVER'] ?? process.env['DB_HOST'] ?? 'localhost';
 
   // AWS RDS SQL Server requires SSL/TLS encryption.
   // trustServerCertificate must be false for RDS (uses a valid CA-signed cert).
@@ -53,7 +53,7 @@ function getDbConfig(): sql.config {
   return {
     server,
     port: parseInt(process.env['DB_PORT'] ?? '1433', 10),
-    database: process.env['DB_NAME'] ?? 'custody_vault',
+    database: process.env['DB_NAME'] ?? 'VaultDB',
     user: process.env['DB_USER'] ?? 'sa',
     password: process.env['DB_PASSWORD'] ?? '',
     options: {

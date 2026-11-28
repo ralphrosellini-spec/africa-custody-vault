@@ -9,17 +9,26 @@ import fs from 'fs';
 import path from 'path';
 import sql from 'mssql';
 
+const server = process.env['DB_SERVER'] ?? process.env['DB_HOST'] ?? 'localhost';
+const isAwsRds = server.includes('.rds.amazonaws.com');
+
 const DB_CONFIG: sql.config = {
-  server: process.env['DB_SERVER'] ?? 'localhost',
+  server,
   port: parseInt(process.env['DB_PORT'] ?? '1433', 10),
-  database: process.env['DB_NAME'] ?? 'custody_vault',
+  database: process.env['DB_NAME'] ?? 'VaultDB',
   user: process.env['DB_USER'] ?? 'sa',
   password: process.env['DB_PASSWORD'] ?? '',
   options: {
-    encrypt: process.env['DB_ENCRYPT'] !== 'false',
-    trustServerCertificate: process.env['DB_TRUST_SERVER_CERT'] === 'true',
+    encrypt: process.env['DB_ENCRYPT'] !== 'false'
+      ? (process.env['DB_ENCRYPT'] === 'true' || isAwsRds)
+      : false,
+    trustServerCertificate: process.env['DB_TRUST_SERVER_CERT'] === 'true'
+      ? true
+      : !isAwsRds,
     enableArithAbort: true,
   },
+  connectionTimeout: 15_000,
+  requestTimeout: 30_000,
 };
 
 async function migrate(): Promise<void> {

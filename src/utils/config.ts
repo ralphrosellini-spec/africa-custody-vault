@@ -11,9 +11,9 @@ export const configSchema = z.object({
   LOG_LEVEL: z.enum(['error', 'warn', 'info', 'http', 'verbose', 'debug', 'silly']).default('info'),
 
   // Database (AWS RDS SQL Server)
-  DB_SERVER: z.string().default('localhost'),
+  DB_SERVER: z.string().default(process.env['DB_HOST'] ?? 'localhost'),
   DB_PORT: z.coerce.number().int().positive().default(1433),
-  DB_NAME: z.string().default('custody_vault'),
+  DB_NAME: z.string().default('VaultDB'),
   DB_USER: z.string().default('sa'),
   DB_PASSWORD: z.string().default('YourStrong@Password1'),
   DB_ENCRYPT: z
