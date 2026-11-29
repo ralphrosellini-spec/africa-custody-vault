@@ -5,8 +5,8 @@
 // ============================================================
 
 import sql from 'mssql';
-import { logger } from '../utils/logger.js';
-import { mockDb } from './mockDb.js';
+import { logger } from '../utils/logger';
+import { mockDb } from './mockDb';
 
 let pool: any = null;
 let isMock = false;

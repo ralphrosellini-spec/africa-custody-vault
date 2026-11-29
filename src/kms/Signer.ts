@@ -5,10 +5,10 @@
 // required to sign one transaction, then is wiped.
 // ============================================================
 
-import { logger } from '../utils/logger.js';
-import { akvClient } from './AwsSecretsClient.js';
-import { derivePrivateKey } from './Deriver.js';
-import { getAdapter } from '../chains/index.js';
+import { logger } from '../utils/logger';
+import { akvClient } from './AwsSecretsClient';
+import { derivePrivateKey } from './Deriver';
+import { getAdapter } from '../chains/index';
 
 export interface TxParams {
   fromAddress: string;

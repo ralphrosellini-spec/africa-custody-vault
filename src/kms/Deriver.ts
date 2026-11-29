@@ -10,8 +10,8 @@ import { BIP32Factory, BIP32Interface } from 'bip32';
 import * as ecc from 'tiny-secp256k1';
 import { Network as BitcoinNetwork, payments } from 'bitcoinjs-lib';
 import { ethers } from 'ethers';
-import { COIN_TYPE, VAULT_ACCOUNT_INDEX } from '../utils/constants.js';
-import { logger } from '../utils/logger.js';
+import { COIN_TYPE, VAULT_ACCOUNT_INDEX } from '../utils/constants';
+import { logger } from '../utils/logger';
 
 // Initialize BIP32 with the secp256k1 implementation
 const bip32 = BIP32Factory(ecc);

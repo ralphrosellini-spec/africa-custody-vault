@@ -14,8 +14,8 @@ import {
   SecretsManagerClient,
   GetSecretValueCommand,
 } from '@aws-sdk/client-secrets-manager';
-import { logger } from '../utils/logger.js';
-import { KmsError } from './KmsError.js';
+import { logger } from '../utils/logger';
+import { KmsError } from './KmsError';
 
 export { KmsError };
 
