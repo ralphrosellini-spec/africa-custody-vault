@@ -3,11 +3,13 @@
 // Interactive dev client to test Custody Vault API with HMAC authentication.
 // ============================================================
 
+import 'dotenv/config';
 import { createHmac } from 'crypto';
 import http from 'http';
 
-const API_KEY = process.env['API_KEY'] ?? 'test-api-key-12345';
-const HMAC_SECRET = process.env['HMAC_SECRET'] ?? 'dev-only-secret-replace-in-production-min-64-chars-use-random-value-32charsmin';
+const API_KEY = process.env['API_KEY'] ?? 'cv_live_acc5d994136ec50c74a66a5f0d94689c6d10e4f04c76e298';
+const ADMIN_API_KEY = process.env['ADMIN_API_KEY'] ?? 'cv_adm_8eaf11e917adbc89c30e5e6cedd07d16ceea73fb2b40d710';
+const HMAC_SECRET = process.env['HMAC_SECRET'] ?? 'b8d7e9f1a2c34567890abcdef1234567890abcdef1234567890abcdef1234567';
 const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
 
 interface ApiResponse<T = unknown> {
@@ -102,7 +104,9 @@ async function run(): Promise<void> {
 
   // 5. Admin health check
   console.log('\n▶ 5. GET /api/v1/admin/health (Admin credentials)');
-  const adminHealth = await request('GET', '/api/v1/admin/health');
+  const adminHealth = await request('GET', '/api/v1/admin/health', undefined, {
+    'X-Api-Key': ADMIN_API_KEY,
+  });
   console.log(`   Status: ${adminHealth.status} OK | Success: ${adminHealth.body.success}`);
 
   // 6. Security tests
