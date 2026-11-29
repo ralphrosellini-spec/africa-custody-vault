@@ -5,16 +5,16 @@
 
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { apiKeyAuth } from './middleware/auth.js';
-import { standardRateLimit } from './middleware/rateLimit.js';
-import { validateQuery, paginationSchema } from './middleware/validate.js';
-import { asyncHandler, NotFoundError } from './middleware/errorHandler.js';
-import { DepositService } from '../services/DepositService.js';
-import { WalletService } from '../services/WalletService.js';
-import { SweepService } from '../services/SweepService.js';
-import { eventEmitter } from '../events/EventEmitter.js';
-import { REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
-import { Network, Asset } from '../types/index.js';
+import { apiKeyAuth } from './middleware/auth';
+import { standardRateLimit } from './middleware/rateLimit';
+import { validateQuery, paginationSchema } from './middleware/validate';
+import { asyncHandler, NotFoundError } from './middleware/errorHandler';
+import { DepositService } from '../services/DepositService';
+import { WalletService } from '../services/WalletService';
+import { SweepService } from '../services/SweepService';
+import { eventEmitter } from '../events/EventEmitter';
+import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
+import { Network, Asset } from '../types/index';
 
 const router = Router();
 const depositService = new DepositService();

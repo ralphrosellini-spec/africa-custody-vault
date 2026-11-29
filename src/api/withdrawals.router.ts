@@ -4,12 +4,12 @@
 
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { apiKeyAuth } from './middleware/auth.js';
-import { withdrawalRateLimit, standardRateLimit } from './middleware/rateLimit.js';
-import { validate, withdrawalSchema } from './middleware/validate.js';
-import { asyncHandler, NotFoundError } from './middleware/errorHandler.js';
-import { WithdrawalService } from '../services/WithdrawalService.js';
-import { WithdrawalRequest } from '../types/index.js';
+import { apiKeyAuth } from './middleware/auth';
+import { withdrawalRateLimit, standardRateLimit } from './middleware/rateLimit';
+import { validate, withdrawalSchema } from './middleware/validate';
+import { asyncHandler, NotFoundError } from './middleware/errorHandler';
+import { WithdrawalService } from '../services/WithdrawalService';
+import { WithdrawalRequest } from '../types/index';
 
 const router = Router();
 const withdrawalService = new WithdrawalService();

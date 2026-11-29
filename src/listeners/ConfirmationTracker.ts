@@ -4,12 +4,12 @@
 // and updates confirmation counts.
 // ============================================================
 
-import { getAdapter } from '../chains/index.js';
-import { logger } from '../utils/logger.js';
-import { DepositService } from '../services/DepositService.js';
-import { WithdrawalService } from '../services/WithdrawalService.js';
-import { TxStatus, Network } from '../types/index.js';
-import { REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
+import { getAdapter } from '../chains/index';
+import { logger } from '../utils/logger';
+import { DepositService } from '../services/DepositService';
+import { WithdrawalService } from '../services/WithdrawalService';
+import { TxStatus, Network } from '../types/index';
+import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
 
 const POLL_INTERVAL_MS = 30_000; // 30 seconds
 

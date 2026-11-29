@@ -4,10 +4,10 @@
 // ============================================================
 
 import { Client, Wallet, type Payment } from 'xrpl';
-import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter.js';
-import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer.js';
-import { REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
-import { logger } from '../utils/logger.js';
+import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter';
+import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer';
+import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
+import { logger } from '../utils/logger';
 
 export class XRPAdapter implements ChainAdapter {
   readonly network = 'XRP';

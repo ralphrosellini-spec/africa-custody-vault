@@ -6,7 +6,7 @@
 
 import { createHash } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
-import { logger } from '../utils/logger.js';
+import { logger } from '../utils/logger';
 
 export interface MockRow {
   [key: string]: unknown;

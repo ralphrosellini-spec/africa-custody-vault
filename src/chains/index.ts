@@ -4,13 +4,13 @@
 // All business logic calls getAdapter(network) from here.
 // ============================================================
 
-import { ChainAdapter } from './ChainAdapter.js';
-import { EVMAdapter } from './EVMAdapter.js';
-import { BitcoinAdapter } from './BitcoinAdapter.js';
-import { TronAdapter } from './TronAdapter.js';
-import { SolanaAdapter } from './SolanaAdapter.js';
-import { XRPAdapter } from './XRPAdapter.js';
-import { logger } from '../utils/logger.js';
+import { ChainAdapter } from './ChainAdapter';
+import { EVMAdapter } from './EVMAdapter';
+import { BitcoinAdapter } from './BitcoinAdapter';
+import { TronAdapter } from './TronAdapter';
+import { SolanaAdapter } from './SolanaAdapter';
+import { XRPAdapter } from './XRPAdapter';
+import { logger } from '../utils/logger';
 
 export interface ChainConfig {
   alchemyEthRpc?: string;

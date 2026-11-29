@@ -6,10 +6,10 @@
 import amqp, { ChannelModel, Channel, ConsumeMessage } from 'amqplib';
 import { createHmac } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
-import { EventType } from '../types/index.js';
-import { CustodyVaultEvent } from './EventTypes.js';
-import { logger } from '../utils/logger.js';
-import { config } from '../utils/config.js';
+import { EventType } from '../types/index';
+import { CustodyVaultEvent } from './EventTypes';
+import { logger } from '../utils/logger';
+import { config } from '../utils/config';
 
 export class CustodyEventEmitter {
   private connection: ChannelModel | null = null;

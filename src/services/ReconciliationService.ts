@@ -5,13 +5,13 @@
 // ============================================================
 
 import cron from 'node-cron';
-import { getPool, sql } from '../db/connection.js';
-import { getAdapter, getRegisteredNetworks } from '../chains/index.js';
-import { logger } from '../utils/logger.js';
-import { TABLES, NATIVE_ASSET, ASSET_DECIMALS } from '../utils/constants.js';
-import { subtract, isZero, fromSmallestUnit } from '../utils/bigDecimal.js';
-import { ReconciliationReport } from '../types/index.js';
-import { WalletService } from './WalletService.js';
+import { getPool, sql } from '../db/connection';
+import { getAdapter, getRegisteredNetworks } from '../chains/index';
+import { logger } from '../utils/logger';
+import { TABLES, NATIVE_ASSET, ASSET_DECIMALS } from '../utils/constants';
+import { subtract, isZero, fromSmallestUnit } from '../utils/bigDecimal';
+import { ReconciliationReport } from '../types/index';
+import { WalletService } from './WalletService';
 
 const walletService = new WalletService();
 

@@ -3,10 +3,10 @@
 // Tron (TRX + TRC-20) chain adapter
 // ============================================================
 
-import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter.js';
-import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer.js';
-import { REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
-import { logger } from '../utils/logger.js';
+import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter';
+import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer';
+import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
+import { logger } from '../utils/logger';
 
 // Dynamic import to handle tronweb ESM/CJS differences
 // eslint-disable-next-line @typescript-eslint/no-require-imports

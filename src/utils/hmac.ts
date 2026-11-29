@@ -6,7 +6,7 @@
 // ============================================================
 
 import { createHmac, timingSafeEqual } from 'crypto';
-import { HMAC_ALGORITHM, TIMESTAMP_TOLERANCE_MS } from './constants.js';
+import { HMAC_ALGORITHM, TIMESTAMP_TOLERANCE_MS } from './constants';
 
 /**
  * Build the canonical message for an API request signature.

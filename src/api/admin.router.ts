@@ -4,17 +4,17 @@
 
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { adminKeyAuth } from './middleware/auth.js';
-import { adminRateLimit } from './middleware/rateLimit.js';
-import { validate, sweepSchema, feeSweepSchema, emergencyPauseSchema } from './middleware/validate.js';
-import { asyncHandler } from './middleware/errorHandler.js';
-import { SweepService } from '../services/SweepService.js';
-import { ReconciliationService } from '../services/ReconciliationService.js';
-import { DepositListenerManager } from '../listeners/DepositListenerManager.js';
-import { GasMonitor } from '../listeners/GasMonitor.js';
-import { getPool, sql } from '../db/connection.js';
-import { TABLES } from '../utils/constants.js';
-import { Network, Asset } from '../types/index.js';
+import { adminKeyAuth } from './middleware/auth';
+import { adminRateLimit } from './middleware/rateLimit';
+import { validate, sweepSchema, feeSweepSchema, emergencyPauseSchema } from './middleware/validate';
+import { asyncHandler } from './middleware/errorHandler';
+import { SweepService } from '../services/SweepService';
+import { ReconciliationService } from '../services/ReconciliationService';
+import { DepositListenerManager } from '../listeners/DepositListenerManager';
+import { GasMonitor } from '../listeners/GasMonitor';
+import { getPool, sql } from '../db/connection';
+import { TABLES } from '../utils/constants';
+import { Network, Asset } from '../types/index';
 
 const router = Router();
 const sweepService = new SweepService();

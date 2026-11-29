@@ -6,10 +6,10 @@
 import * as bitcoin from 'bitcoinjs-lib';
 import { ECPairFactory } from 'ecpair';
 import * as ecc from 'tiny-secp256k1';
-import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter.js';
-import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer.js';
-import { REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
-import { logger } from '../utils/logger.js';
+import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter';
+import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer';
+import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
+import { logger } from '../utils/logger';
 
 const ECPair = ECPairFactory(ecc);
 

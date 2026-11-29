@@ -6,17 +6,17 @@ import express, { Request, Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import { v4 as uuidv4 } from 'uuid';
-import apiRouter from './api/index.js';
-import { errorHandler, notFoundHandler } from './api/middleware/errorHandler.js';
-import { API_PREFIX, REQUIRED_CONFIRMATIONS } from './utils/constants.js';
-import { logger } from './utils/logger.js';
-import { getDashboardHtml } from './views/dashboard.js';
-import { WalletService } from './services/WalletService.js';
-import { DepositService } from './services/DepositService.js';
-import { SweepService } from './services/SweepService.js';
-import { ReconciliationService } from './services/ReconciliationService.js';
-import { eventEmitter } from './events/EventEmitter.js';
-import { Network, Asset } from './types/index.js';
+import apiRouter from './api/index';
+import { errorHandler, notFoundHandler } from './api/middleware/errorHandler';
+import { API_PREFIX, REQUIRED_CONFIRMATIONS } from './utils/constants';
+import { logger } from './utils/logger';
+import { getDashboardHtml } from './views/dashboard';
+import { WalletService } from './services/WalletService';
+import { DepositService } from './services/DepositService';
+import { SweepService } from './services/SweepService';
+import { ReconciliationService } from './services/ReconciliationService';
+import { eventEmitter } from './events/EventEmitter';
+import { Network, Asset } from './types/index';
 
 export function createApp(): express.Application {
   const app = express();

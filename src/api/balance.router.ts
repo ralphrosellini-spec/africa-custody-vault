@@ -7,10 +7,10 @@
 
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { apiKeyAuth } from './middleware/auth.js';
-import { standardRateLimit } from './middleware/rateLimit.js';
-import { asyncHandler } from './middleware/errorHandler.js';
-import { WithdrawalService } from '../services/WithdrawalService.js';
+import { apiKeyAuth } from './middleware/auth';
+import { standardRateLimit } from './middleware/rateLimit';
+import { asyncHandler } from './middleware/errorHandler';
+import { WithdrawalService } from '../services/WithdrawalService';
 
 const router = Router();
 const withdrawalService = new WithdrawalService();

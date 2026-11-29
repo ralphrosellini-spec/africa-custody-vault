@@ -5,7 +5,7 @@
 // chain-specific code directly.
 // ============================================================
 
-import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer.js';
+import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer';
 
 export interface TxConfirmationStatus {
   txHash: string;

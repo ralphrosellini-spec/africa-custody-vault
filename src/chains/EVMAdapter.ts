@@ -5,10 +5,10 @@
 // ============================================================
 
 import { ethers } from 'ethers';
-import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter.js';
-import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer.js';
-import { logger } from '../utils/logger.js';
-import { EVM_CHAIN_IDS, REQUIRED_CONFIRMATIONS } from '../utils/constants.js';
+import { ChainAdapter, TxConfirmationStatus } from './ChainAdapter';
+import { TxParams, UnsignedTx, SignedTx } from '../kms/Signer';
+import { logger } from '../utils/logger';
+import { EVM_CHAIN_IDS, REQUIRED_CONFIRMATIONS } from '../utils/constants';
 
 const ERC20_ABI = [
   'function balanceOf(address owner) view returns (uint256)',

@@ -4,7 +4,7 @@
 // ============================================================
 
 import { Request, Response, NextFunction, RequestHandler } from 'express';
-import { logger } from '../../utils/logger.js';
+import { logger } from '../../utils/logger';
 import { v4 as uuidv4 } from 'uuid';
 
 export class AppError extends Error {

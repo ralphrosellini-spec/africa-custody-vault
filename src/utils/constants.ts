@@ -2,7 +2,7 @@
 // src/utils/constants.ts
 // ============================================================
 
-import { Network } from '../types/index.js';
+import { Network } from '../types/index';
 
 export const REQUIRED_CONFIRMATIONS: Record<string, number> = {
   [Network.ETH]: 12,

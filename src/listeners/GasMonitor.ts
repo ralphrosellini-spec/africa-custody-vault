@@ -5,12 +5,12 @@
 // ============================================================
 
 import cron from 'node-cron';
-import { logger } from '../utils/logger.js';
-import { getAdapter, getRegisteredNetworks } from '../chains/index.js';
-import { ASSET_DECIMALS, NATIVE_ASSET } from '../utils/constants.js';
-import { fromSmallestUnit, isLessThan } from '../utils/bigDecimal.js';
-import { WalletService } from '../services/WalletService.js';
-import { Network } from '../types/index.js';
+import { logger } from '../utils/logger';
+import { getAdapter, getRegisteredNetworks } from '../chains/index';
+import { ASSET_DECIMALS, NATIVE_ASSET } from '../utils/constants';
+import { fromSmallestUnit, isLessThan } from '../utils/bigDecimal';
+import { WalletService } from '../services/WalletService';
+import { Network } from '../types/index';
 
 interface GasBalance {
   balance: string;

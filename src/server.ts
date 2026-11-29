@@ -4,13 +4,13 @@
 
 import 'dotenv/config';
 import http from 'http';
-import { createApp } from './app.js';
-import { getPool, closePool } from './db/connection.js';
-import { initializeAdapters } from './chains/index.js';
-import { logger } from './utils/logger.js';
-import { DepositListenerManager } from './listeners/DepositListenerManager.js';
-import { GasMonitor } from './listeners/GasMonitor.js';
-import { ReconciliationService } from './services/ReconciliationService.js';
+import { createApp } from './app';
+import { getPool, closePool } from './db/connection';
+import { initializeAdapters } from './chains/index';
+import { logger } from './utils/logger';
+import { DepositListenerManager } from './listeners/DepositListenerManager';
+import { GasMonitor } from './listeners/GasMonitor';
+import { ReconciliationService } from './services/ReconciliationService';
 
 const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
 

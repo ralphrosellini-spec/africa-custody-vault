@@ -4,17 +4,17 @@
 
 import sql from 'mssql';
 import { v4 as uuidv4 } from 'uuid';
-import { Network, WalletRecord } from '../types/index.js';
-import { TABLES } from '../utils/constants.js';
-import { logger } from '../utils/logger.js';
-import { getPool, transaction } from '../db/connection.js';
+import { Network, WalletRecord } from '../types/index';
+import { TABLES } from '../utils/constants';
+import { logger } from '../utils/logger';
+import { getPool, transaction } from '../db/connection';
 import {
   deriveUserDepositAddress,
   deriveOmnibusAddress,
   deriveRevenueAddress,
   deriveGasStationAddress,
-} from '../kms/Deriver.js';
-import { akvClient } from '../kms/AzureKeyVaultClient.js';
+} from '../kms/Deriver';
+import { akvClient } from '../kms/AzureKeyVaultClient';
 
 export class WalletService {
   private readonly usersTable: string = TABLES.USERS;

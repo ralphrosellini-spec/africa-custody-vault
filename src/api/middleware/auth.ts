@@ -6,10 +6,10 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { createHash } from 'crypto';
-import { getPool, sql } from '../../db/connection.js';
-import { verifyRequest } from '../../utils/hmac.js';
-import { logger } from '../../utils/logger.js';
-import { TABLES, TIMESTAMP_TOLERANCE_MS } from '../../utils/constants.js';
+import { getPool, sql } from '../../db/connection';
+import { verifyRequest } from '../../utils/hmac';
+import { logger } from '../../utils/logger';
+import { TABLES, TIMESTAMP_TOLERANCE_MS } from '../../utils/constants';
 
 declare global {
   // eslint-disable-next-line @typescript-eslint/no-namespace

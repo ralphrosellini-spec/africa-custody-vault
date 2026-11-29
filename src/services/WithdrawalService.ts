@@ -6,11 +6,11 @@
 // ============================================================
 
 import { v4 as uuidv4 } from 'uuid';
-import { getPool, transaction, sql } from '../db/connection.js';
-import { signAndBroadcast } from '../kms/Signer.js';
-import { logger } from '../utils/logger.js';
-import { subtract, isGreaterThanOrEqual } from '../utils/bigDecimal.js';
-import { TABLES } from '../utils/constants.js';
+import { getPool, transaction, sql } from '../db/connection';
+import { signAndBroadcast } from '../kms/Signer';
+import { logger } from '../utils/logger';
+import { subtract, isGreaterThanOrEqual } from '../utils/bigDecimal';
+import { TABLES } from '../utils/constants';
 import {
   WithdrawalRequest,
   WithdrawalRecord,
@@ -18,9 +18,9 @@ import {
   Network,
   Asset,
   EventType,
-} from '../types/index.js';
-import { InsufficientBalanceError, AppError } from '../api/middleware/errorHandler.js';
-import { eventEmitter } from '../events/EventEmitter.js';
+} from '../types/index';
+import { InsufficientBalanceError, AppError } from '../api/middleware/errorHandler';
+import { eventEmitter } from '../events/EventEmitter';
 
 export interface BalanceLedgerEntry {
   asset: string;

@@ -5,7 +5,7 @@
 
 import { Request, Response, NextFunction } from 'express';
 import { z, ZodSchema, ZodError } from 'zod';
-import { Network, Asset } from '../../types/index.js';
+import { Network, Asset } from '../../types/index';
 import { v4 as uuidv4 } from 'uuid';
 
 // ---- Validation middleware ----

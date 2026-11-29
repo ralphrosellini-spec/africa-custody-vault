@@ -4,12 +4,12 @@
 
 import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
-import { apiKeyAuth } from './middleware/auth.js';
-import { standardRateLimit } from './middleware/rateLimit.js';
-import { validate, validateParams, createWalletSchema, userIdParamSchema } from './middleware/validate.js';
-import { asyncHandler } from './middleware/errorHandler.js';
-import { WalletService } from '../services/WalletService.js';
-import { Network } from '../types/index.js';
+import { apiKeyAuth } from './middleware/auth';
+import { standardRateLimit } from './middleware/rateLimit';
+import { validate, validateParams, createWalletSchema, userIdParamSchema } from './middleware/validate';
+import { asyncHandler } from './middleware/errorHandler';
+import { WalletService } from '../services/WalletService';
+import { Network } from '../types/index';
 
 const router = Router();
 const walletService = new WalletService();

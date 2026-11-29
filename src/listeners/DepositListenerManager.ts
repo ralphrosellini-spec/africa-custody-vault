@@ -4,11 +4,11 @@
 // ============================================================
 
 import cron from 'node-cron';
-import { logger } from '../utils/logger.js';
-import { getRegisteredNetworks } from '../chains/index.js';
-import { ConfirmationTracker } from './ConfirmationTracker.js';
-import { SweepService } from '../services/SweepService.js';
-import { Network } from '../types/index.js';
+import { logger } from '../utils/logger';
+import { getRegisteredNetworks } from '../chains/index';
+import { ConfirmationTracker } from './ConfirmationTracker';
+import { SweepService } from '../services/SweepService';
+import { Network } from '../types/index';
 
 interface ListenerHealth {
   healthy: boolean;
