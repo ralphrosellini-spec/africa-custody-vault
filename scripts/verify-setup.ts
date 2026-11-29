@@ -10,9 +10,9 @@
 
 import 'dotenv/config';
 import sql from 'mssql';
-import { awsSecretsClient } from '../src/kms/AwsSecretsClient.js';
-import { deriveOmnibusAddress } from '../src/kms/Deriver.js';
-import { SUPPORTED_NETWORKS } from '../src/utils/constants.js';
+import { awsSecretsClient } from '../src/kms/AwsSecretsClient';
+import { deriveOmnibusAddress } from '../src/kms/Deriver';
+import { SUPPORTED_NETWORKS } from '../src/utils/constants';
 
 async function main(): Promise<void> {
   console.log('========================================================');
