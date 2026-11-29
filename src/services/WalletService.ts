@@ -14,7 +14,7 @@ import {
   deriveRevenueAddress,
   deriveGasStationAddress,
 } from '../kms/Deriver';
-import { akvClient } from '../kms/AzureKeyVaultClient';
+import { akvClient } from '../kms/AwsSecretsClient';
 
 export class WalletService {
   private readonly usersTable: string = TABLES.USERS;
