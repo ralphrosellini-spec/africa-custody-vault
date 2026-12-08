@@ -63,7 +63,7 @@ export const configSchema = z.object({
   // UTXO & other chains
   BITCOIN_RPC_URL: z.string().default('https://blockstream.info/api'),
   LITECOIN_RPC_URL: z.string().default('https://litecoinspace.org/api'),
-  DOGECOIN_RPC_URL: z.string().default('https://dogechain.info/api/v1'),
+  DOGECOIN_RPC_URL: z.string().default('https://api.blockcypher.com/v1/doge/main'),
   TRON_RPC_URL: z.string().default('https://api.trongrid.io'),
   TRON_API_KEY: z.string().optional(),
   SOLANA_RPC_URL: z.string().default('https://api.mainnet-beta.solana.com'),

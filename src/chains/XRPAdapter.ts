@@ -39,13 +39,21 @@ export class XRPAdapter implements ChainAdapter {
 
   async getBalance(address: string): Promise<bigint> {
     const client = await this.getClient();
-    const accountInfo = await client.request({
-      command: 'account_info',
-      account: address,
-      ledger_index: 'validated',
-    });
-    const balanceDrops = accountInfo.result.account_data.Balance;
-    return BigInt(balanceDrops);
+    try {
+      const accountInfo = await client.request({
+        command: 'account_info',
+        account: address,
+        ledger_index: 'validated',
+      });
+      const balanceDrops = accountInfo.result.account_data.Balance;
+      return BigInt(balanceDrops);
+    } catch (err: unknown) {
+      const data = (err as { data?: { error?: string } })?.data;
+      if (data?.error === 'actNotFound') {
+        return 0n;
+      }
+      throw err;
+    }
   }
 
   async getTokenBalance(_address: string, _tokenContract: string): Promise<bigint> {

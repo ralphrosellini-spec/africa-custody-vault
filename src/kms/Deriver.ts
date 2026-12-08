@@ -208,10 +208,9 @@ function deriveUTXOAddress(node: BIP32Interface, network: string): string {
     };
   }
 
-  const { address } = payments.p2wpkh({
-    pubkey: node.publicKey,
-    network: btcNetwork,
-  });
+  const { address } = network === 'DOGE'
+    ? payments.p2pkh({ pubkey: node.publicKey, network: btcNetwork })
+    : payments.p2wpkh({ pubkey: node.publicKey, network: btcNetwork });
 
   if (!address) throw new Error(`Could not derive ${network} address`);
   return address;
@@ -230,8 +229,11 @@ function deriveTronAddress(node: BIP32Interface): string {
   return tronAddress;
 }
 
-function hexToBase58Check(hex: string): string {
-  // Simple base58check encoding for Tron addresses
+const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const XRP_BASE58_ALPHABET = 'rpshnaf39wBUDNEGHJKLM4PQRST7VWXYZ2bcdeCg65jkm8oFqi1tuvAxyz';
+
+function hexToBase58Check(hex: string, alphabet: string = BASE58_ALPHABET): string {
+  // Base58Check encoding (preserves leading zero bytes using alphabet[0])
   const { createHash } = require('crypto');
   const buf = Buffer.from(hex, 'hex');
   const hash1 = createHash('sha256').update(buf).digest();
@@ -239,12 +241,18 @@ function hexToBase58Check(hex: string): string {
   const checksum = hash2.slice(0, 4);
   const full = Buffer.concat([buf, checksum]);
 
-  const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
   let num = BigInt('0x' + full.toString('hex'));
   let result = '';
   while (num > 0n) {
-    result = BASE58_ALPHABET[Number(num % 58n)] + result;
+    result = alphabet[Number(num % 58n)] + result;
     num = num / 58n;
+  }
+  for (const byte of full) {
+    if (byte === 0) {
+      result = alphabet[0] + result;
+    } else {
+      break;
+    }
   }
   return result;
 }
@@ -267,12 +275,12 @@ function deriveSolanaAddress(masterSeed: Buffer, path: string): string {
 
 function deriveXRPAddress(node: BIP32Interface): string {
   if (!node.publicKey) throw new Error('No public key on node');
-  // XRP address from secp256k1 public key
+  // XRP classic address from secp256k1 public key using XRP Base58 alphabet
   const { createHash } = require('crypto');
   const sha256 = createHash('sha256').update(node.publicKey).digest();
   const ripemd160 = createHash('ripemd160').update(sha256).digest();
   const payload = Buffer.concat([Buffer.from([0x00]), ripemd160]);
-  return hexToBase58Check(payload.toString('hex'));
+  return hexToBase58Check(payload.toString('hex'), XRP_BASE58_ALPHABET);
 }
 
 // Re-export bip39 utilities for use in seed generation script

@@ -65,7 +65,25 @@ export class BitcoinAdapter implements ChainAdapter {
     this.rpcUrl = rpcUrl;
   }
 
+  private get isBlockCypher(): boolean {
+    return this.rpcUrl.includes('api.blockcypher.com');
+  }
+
   private async fetchUTXOs(address: string): Promise<UTXO[]> {
+    if (this.isBlockCypher) {
+      const response = await fetch(`${this.rpcUrl}/addrs/${address}?unspentOnly=true`);
+      if (!response.ok) throw new Error(`UTXO fetch failed: ${response.statusText}`);
+      const data = await response.json() as {
+        txrefs?: Array<{ tx_hash: string; tx_output_n: number; value: number; script?: string }>;
+      };
+      return (data.txrefs ?? []).map((t) => ({
+        txid: t.tx_hash,
+        vout: t.tx_output_n,
+        value: t.value,
+        scriptPubKey: t.script ?? '',
+      }));
+    }
+
     const response = await fetch(`${this.rpcUrl}/address/${address}/utxo`);
     if (!response.ok) throw new Error(`UTXO fetch failed: ${response.statusText}`);
     return response.json() as Promise<UTXO[]>;
@@ -129,14 +147,30 @@ export class BitcoinAdapter implements ChainAdapter {
     const psbt = new bitcoin.Psbt({ network: this.btcNetwork });
 
     for (const utxo of selectedUTXOs) {
-      psbt.addInput({
-        hash: utxo.txid,
-        index: utxo.vout,
-        witnessUtxo: {
-          script: Buffer.from(utxo.scriptPubKey, 'hex'),
-          value: Number(utxo.value),
-        },
-      });
+      if (this.network === 'DOGE') {
+        const rawTxUrl = this.isBlockCypher
+          ? `${this.rpcUrl}/txs/${utxo.txid}?includeHex=true`
+          : `${this.rpcUrl}/tx/${utxo.txid}/hex`;
+        const rawRes = await fetch(rawTxUrl);
+        if (!rawRes.ok) throw new Error(`Failed to fetch raw tx for DOGE input ${utxo.txid}`);
+        const rawHex = this.isBlockCypher
+          ? ((await rawRes.json()) as { hex: string }).hex
+          : await rawRes.text();
+        psbt.addInput({
+          hash: utxo.txid,
+          index: utxo.vout,
+          nonWitnessUtxo: Buffer.from(rawHex, 'hex'),
+        });
+      } else {
+        psbt.addInput({
+          hash: utxo.txid,
+          index: utxo.vout,
+          witnessUtxo: {
+            script: Buffer.from(utxo.scriptPubKey, 'hex'),
+            value: Number(utxo.value),
+          },
+        });
+      }
     }
 
     psbt.addOutput({ address: params.toAddress, value: Number(params.amount) });
@@ -165,6 +199,19 @@ export class BitcoinAdapter implements ChainAdapter {
   }
 
   async broadcastTransaction(signedTx: SignedTx): Promise<string> {
+    if (this.isBlockCypher) {
+      const response = await fetch(`${this.rpcUrl}/txs/push`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tx: signedTx.raw }),
+      });
+      if (!response.ok) {
+        const body = await response.text();
+        throw new Error(`Broadcast failed: ${body}`);
+      }
+      return signedTx.txHash;
+    }
+
     const response = await fetch(`${this.rpcUrl}/tx`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain' },
@@ -181,6 +228,20 @@ export class BitcoinAdapter implements ChainAdapter {
 
   async getTransactionStatus(txHash: string): Promise<TxConfirmationStatus> {
     try {
+      if (this.isBlockCypher) {
+        const response = await fetch(`${this.rpcUrl}/txs/${txHash}`);
+        if (!response.ok) {
+          return { txHash, status: 'PENDING', confirmations: 0 };
+        }
+        const tx = await response.json() as { confirmations?: number };
+        const confirmations = tx.confirmations ?? 0;
+        return {
+          txHash,
+          status: confirmations >= this.requiredConfirmations ? 'CONFIRMED' : 'PENDING',
+          confirmations,
+        };
+      }
+
       const response = await fetch(`${this.rpcUrl}/tx/${txHash}`);
       if (!response.ok) {
         return { txHash, status: 'PENDING', confirmations: 0 };

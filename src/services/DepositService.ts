@@ -215,17 +215,17 @@ export class DepositService {
         .request()
         .input('id', sql.UniqueIdentifier, ledgerEventId)
         .input('userId', sql.UniqueIdentifier, userId)
-        .input('walletId', sql.UniqueIdentifier, walletId)
-        .input('eventType', sql.VarChar(50), 'DEPOSIT_CONFIRMED')
-        .input('network', sql.VarChar(50), network)
-        .input('asset', sql.VarChar(50), asset)
+        .input('eventType', sql.NVarChar(50), 'DEPOSIT_CONFIRMED')
+        .input('network', sql.NVarChar(20), network)
+        .input('asset', sql.NVarChar(30), asset)
         .input('amount', sql.VarChar(100), amount)
-        .input('referenceId', sql.UniqueIdentifier, depositId)
+        .input('referenceId', sql.NVarChar(100), depositId)
+        .input('referenceType', sql.NVarChar(50), 'deposit')
         .query(`
           INSERT INTO ${this.ledgerEventsTable} (
-            id, user_id, wallet_id, event_type, network, asset, amount, reference_id, created_at
+            id, user_id, event_type, network, asset, amount, reference_id, reference_type, created_at
           ) VALUES (
-            @id, @userId, @walletId, @eventType, @network, @asset, @amount, @referenceId, SYSUTCDATETIME()
+            @id, @userId, @eventType, @network, @asset, CAST(@amount AS DECIMAL(28, 18)), @referenceId, @referenceType, SYSDATETIMEOFFSET()
           )
         `);
 
