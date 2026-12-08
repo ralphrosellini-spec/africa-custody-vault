@@ -46,10 +46,14 @@ export const configSchema = z.object({
   WEBHOOK_MAX_RETRIES: z.coerce.number().int().positive().default(5),
   WEBHOOK_RETRY_DELAY_MS: z.coerce.number().int().positive().default(1000),
 
-  // RPC - EVM Primary (Alchemy)
-  ALCHEMY_ETH_RPC: z.string().default('https://rpc.ankr.com/eth'),
-  ALCHEMY_BSC_RPC: z.string().default('https://rpc.ankr.com/bsc'),
-  ALCHEMY_POLYGON_RPC: z.string().default('https://rpc.ankr.com/polygon'),
+  // Optional Portal Basic Auth (for GET / and /demo/*)
+  PORTAL_USERNAME: z.string().min(1).optional(),
+  PORTAL_PASSWORD: z.string().min(1).optional(),
+
+  // RPC - EVM Primary
+  ALCHEMY_ETH_RPC: z.string().default('https://ethereum-rpc.publicnode.com'),
+  ALCHEMY_BSC_RPC: z.string().default('https://bsc-rpc.publicnode.com'),
+  ALCHEMY_POLYGON_RPC: z.string().default('https://polygon-bor-rpc.publicnode.com'),
 
   // RPC - EVM Failover (QuickNode)
   QUICKNODE_ETH_RPC: z.string().optional(),

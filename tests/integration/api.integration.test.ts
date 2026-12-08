@@ -6,6 +6,7 @@
 // ============================================================
 
 import request from 'supertest';
+import { createHmac } from 'crypto';
 import { createApp } from '../../src/app.js';
 import { signRequest } from '../../src/utils/hmac.js';
 
@@ -166,6 +167,49 @@ describe('GET /api/v1/balance/:userId (authenticated)', () => {
   it('returns 401 without auth headers', async () => {
     const res = await request(app).get(`/api/v1/balance/${TEST_USER_ID}`);
     expect([401, 403]).toContain(res.status);
+  });
+});
+
+// ──────────────────────────────────────────────────────────────
+// Built-in Test Webhook Receiver
+// ──────────────────────────────────────────────────────────────
+describe('POST /webhook/test-receiver', () => {
+  it('verifies valid HMAC webhook signature and records event', async () => {
+    const eventId = '11111111-1111-4111-8111-111111111111';
+    const eventType = 'DEPOSIT_CONFIRMED';
+    const timestamp = new Date().toISOString();
+    const data = { depositId: 'dep-1', userId: TEST_USER_ID, asset: 'ETH', amount: '1.5' };
+    const signature =
+      'sha256=' +
+      createHmac('sha256', HMAC_SECRET)
+        .update(`${timestamp}.${eventId}.${eventType}.${JSON.stringify(data)}`)
+        .digest('hex');
+
+    const res = await request(app)
+      .post('/webhook/test-receiver')
+      .set('X-Vault-Signature', signature)
+      .send({ eventId, eventType, timestamp, signature, data });
+
+    expect(res.status).toBe(200);
+    expect(res.body.verified).toBe(true);
+
+    const listRes = await request(app).get('/webhook/test-receiver/events');
+    expect(listRes.status).toBe(200);
+    expect(listRes.body.events.some((e: { eventId: string }) => e.eventId === eventId)).toBe(true);
+  });
+
+  it('rejects invalid HMAC webhook signature with 401', async () => {
+    const res = await request(app)
+      .post('/webhook/test-receiver')
+      .set('X-Vault-Signature', 'sha256=deadbeef')
+      .send({
+        eventId: '22222222-2222-4222-8222-222222222222',
+        eventType: 'DEPOSIT_CONFIRMED',
+        timestamp: new Date().toISOString(),
+        data: { amount: '1' },
+      });
+
+    expect(res.status).toBe(401);
   });
 });
 

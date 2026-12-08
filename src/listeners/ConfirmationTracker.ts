@@ -69,6 +69,11 @@ export class ConfirmationTracker {
     const pendingDeposits = await this.depositService.getPendingDeposits(this.network as Network);
 
     for (const deposit of pendingDeposits) {
+      // Skip local simulated deposits created via /demo/deposit or /deposits/simulate
+      if (deposit.txHash.startsWith('0xdep_')) {
+        continue;
+      }
+
       try {
         const txStatus = await adapter.getTransactionStatus(deposit.txHash);
 

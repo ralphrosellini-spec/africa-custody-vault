@@ -2,21 +2,75 @@
 // src/app.ts — Express application setup
 // ============================================================
 
-import express, { Request, Response } from 'express';
+import express, { Request, Response, NextFunction } from 'express';
+import { createHmac, timingSafeEqual } from 'crypto';
 import helmet from 'helmet';
 import cors from 'cors';
 import { v4 as uuidv4 } from 'uuid';
 import apiRouter from './api/index';
 import { errorHandler, notFoundHandler } from './api/middleware/errorHandler';
 import { API_PREFIX, REQUIRED_CONFIRMATIONS } from './utils/constants';
+import { config } from './utils/config';
 import { logger } from './utils/logger';
 import { getDashboardHtml } from './views/dashboard';
 import { WalletService } from './services/WalletService';
 import { DepositService } from './services/DepositService';
 import { SweepService } from './services/SweepService';
 import { ReconciliationService } from './services/ReconciliationService';
+import { WithdrawalService } from './services/WithdrawalService';
 import { eventEmitter } from './events/EventEmitter';
 import { Network, Asset } from './types/index';
+
+interface ReceivedTestWebhook {
+  eventId: string;
+  eventType: string;
+  timestamp: string;
+  signatureValid: boolean;
+  receivedAt: string;
+  data: unknown;
+}
+
+const MAX_TEST_WEBHOOKS = 50;
+
+function safeEqualString(a: string, b: string): boolean {
+  const bufA = Buffer.from(a, 'utf8');
+  const bufB = Buffer.from(b, 'utf8');
+  if (bufA.length !== bufB.length) return false;
+  return timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Optional HTTP Basic Auth middleware for the web portal and demo routes.
+ * Active only when PORTAL_PASSWORD is set in environment variables.
+ */
+function portalAuth(req: Request, res: Response, next: NextFunction): void {
+  const expectedPass = config.PORTAL_PASSWORD;
+  if (!expectedPass) {
+    next();
+    return;
+  }
+
+  const expectedUser = config.PORTAL_USERNAME ?? 'admin';
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Basic ')) {
+    res.setHeader('WWW-Authenticate', 'Basic realm="AfricaCrypto Custody Vault"');
+    res.status(401).json({ success: false, error: 'Authentication required' });
+    return;
+  }
+
+  const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
+  const colonIdx = decoded.indexOf(':');
+  const user = colonIdx >= 0 ? decoded.slice(0, colonIdx) : '';
+  const pass = colonIdx >= 0 ? decoded.slice(colonIdx + 1) : '';
+
+  if (!safeEqualString(user, expectedUser) || !safeEqualString(pass, expectedPass)) {
+    res.setHeader('WWW-Authenticate', 'Basic realm="AfricaCrypto Custody Vault"');
+    res.status(401).json({ success: false, error: 'Invalid credentials' });
+    return;
+  }
+
+  next();
+}
 
 export function createApp(): express.Application {
   const app = express();
@@ -71,7 +125,7 @@ export function createApp(): express.Application {
   });
 
   // ---- Interactive Portal Dashboard for Manager / Evaluator ----
-  app.get('/', (_req: Request, res: Response) => {
+  app.get('/', portalAuth, (_req: Request, res: Response) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(getDashboardHtml());
   });
@@ -81,8 +135,10 @@ export function createApp(): express.Application {
   const demoDepositService = new DepositService();
   const demoSweepService = new SweepService();
   const demoReconciliationService = new ReconciliationService();
+  const demoWithdrawalService = new WithdrawalService();
+  const receivedTestWebhooks: ReceivedTestWebhook[] = [];
 
-  app.post('/demo/derive', async (req: Request, res: Response) => {
+  app.post('/demo/derive', portalAuth, async (req: Request, res: Response) => {
     try {
       const extId = (req.body?.externalUserId as string) || 'manager-demo';
       const wallets = await demoWalletService.createUserWallets(extId);
@@ -93,7 +149,7 @@ export function createApp(): express.Application {
   });
 
   // ---- Demo endpoint for deposit & auto-sweep simulation ----
-  app.post('/demo/deposit', async (req: Request, res: Response) => {
+  app.post('/demo/deposit', portalAuth, async (req: Request, res: Response) => {
     try {
       const extId = (req.body?.externalUserId as string) || 'manager-demo';
       const network = (req.body?.network as Network) || Network.ETH;
@@ -141,7 +197,7 @@ export function createApp(): express.Application {
   });
 
   // ---- Demo endpoint for recent custody events ----
-  app.get('/demo/events', (_req: Request, res: Response) => {
+  app.get('/demo/events', portalAuth, (_req: Request, res: Response) => {
     res.json({
       success: true,
       events: eventEmitter.getRecentEvents(),
@@ -149,10 +205,8 @@ export function createApp(): express.Application {
   });
 
   // ---- Demo endpoint for withdrawal simulation ----
-  app.post('/demo/withdrawal', async (req: Request, res: Response) => {
+  app.post('/demo/withdrawal', portalAuth, async (req: Request, res: Response) => {
     try {
-      const { WithdrawalService } = await import('./services/WithdrawalService.js');
-      const svc = new WithdrawalService();
       const extId = (req.body?.externalUserId as string) || 'manager-demo';
       const asset = (req.body?.asset as Asset) || Asset.ETH;
       const network = (req.body?.network as Network) || Network.ETH;
@@ -166,7 +220,7 @@ export function createApp(): express.Application {
         wallet = await demoWalletService.getUserWalletForNetwork(extId, network);
       }
 
-      const result = await svc.createWithdrawal({
+      const result = await demoWithdrawalService.createWithdrawal({
         externalUserId: extId,
         asset,
         network,
@@ -184,13 +238,11 @@ export function createApp(): express.Application {
   });
 
   // ---- Demo endpoint for balance query ----
-  app.get('/demo/balance', async (req: Request, res: Response) => {
+  app.get('/demo/balance', portalAuth, async (req: Request, res: Response) => {
     try {
-      const { WithdrawalService } = await import('./services/WithdrawalService.js');
-      const svc = new WithdrawalService();
       const extId = (req.query?.externalUserId as string) || 'manager-demo';
-      const balances = await svc.getUserBalance(extId);
-      const withdrawals = await svc.getWithdrawalsByUser(extId);
+      const balances = await demoWithdrawalService.getUserBalance(extId);
+      const withdrawals = await demoWithdrawalService.getWithdrawalsByUser(extId);
       res.json({ success: true, data: { balances, recentWithdrawals: withdrawals.slice(0, 10) } });
     } catch (err) {
       res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
@@ -198,13 +250,81 @@ export function createApp(): express.Application {
   });
 
   // ---- Demo endpoint for reconciliation (Phase 4) ----
-  app.get('/demo/reconciliation', async (_req: Request, res: Response) => {
+  app.get('/demo/reconciliation', portalAuth, async (_req: Request, res: Response) => {
     try {
       const report = await demoReconciliationService.runReconciliation();
       res.json({ success: true, data: report });
     } catch (err) {
       res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
     }
+  });
+
+  // ---- Built-in Test Webhook Receiver (used until client supplies their endpoint) ----
+  app.post('/webhook/test-receiver', (req: Request, res: Response) => {
+    const signatureHeader = String(req.headers['x-vault-signature'] ?? '');
+    const body = req.body as {
+      eventId?: string;
+      eventType?: string;
+      timestamp?: string;
+      data?: unknown;
+    };
+
+    const eventId = String(body?.eventId ?? req.headers['x-vault-event-id'] ?? '');
+    const eventType = String(body?.eventType ?? req.headers['x-vault-event-type'] ?? '');
+    const timestamp = String(body?.timestamp ?? req.headers['x-vault-timestamp'] ?? '');
+
+    if (!eventId || !eventType || !timestamp || body?.data === undefined) {
+      res.status(400).json({ success: false, error: 'Invalid custody webhook payload' });
+      return;
+    }
+
+    const message = `${timestamp}.${eventId}.${eventType}.${JSON.stringify(body.data)}`;
+    const expectedSignature =
+      'sha256=' + createHmac('sha256', config.HMAC_SECRET).update(message).digest('hex');
+
+    const signatureValid = safeEqualString(signatureHeader, expectedSignature);
+    if (!signatureValid) {
+      logger.warn('[TestWebhookReceiver] Rejected webhook with invalid HMAC signature', {
+        eventId,
+        eventType,
+      });
+      res.status(401).json({ success: false, error: 'Invalid webhook signature' });
+      return;
+    }
+
+    const record: ReceivedTestWebhook = {
+      eventId,
+      eventType,
+      timestamp,
+      signatureValid: true,
+      receivedAt: new Date().toISOString(),
+      data: body.data,
+    };
+
+    receivedTestWebhooks.unshift(record);
+    if (receivedTestWebhooks.length > MAX_TEST_WEBHOOKS) {
+      receivedTestWebhooks.pop();
+    }
+
+    logger.info('[TestWebhookReceiver] Verified and recorded custody webhook', {
+      eventId,
+      eventType,
+    });
+
+    res.status(200).json({
+      success: true,
+      verified: true,
+      eventId,
+      eventType,
+    });
+  });
+
+  app.get('/webhook/test-receiver/events', portalAuth, (_req: Request, res: Response) => {
+    res.json({
+      success: true,
+      count: receivedTestWebhooks.length,
+      events: receivedTestWebhooks,
+    });
   });
 
   // ---- Health check (no auth required) ----

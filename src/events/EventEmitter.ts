@@ -149,15 +149,7 @@ export class CustodyEventEmitter {
     this.recentEvents.unshift(envelope as CustodyVaultEvent);
     if (this.recentEvents.length > 50) this.recentEvents.pop();
 
-    if (this.isMock) {
-      logger.info(`[EventEmitter:Mock] Emitted event [${eventType}] ID: ${eventId}`, { data });
-      if (config.WEBHOOK_AFRICACRYPTO_URL) {
-        void this.deliverDirectWebhook(envelope as CustodyVaultEvent);
-      }
-      return;
-    }
-
-    if (!this.channel) {
+    if (!this.channel && !this.isMock) {
       logger.warn(`[EventEmitter] Channel not initialized. Attempting auto-reconnect for event [${eventType}]...`);
       try {
         await this.connect();
@@ -165,6 +157,14 @@ export class CustodyEventEmitter {
         logger.error(`[EventEmitter] Cannot emit event [${eventType}] — RabbitMQ unavailable.`, connErr);
         throw connErr;
       }
+    }
+
+    if (this.isMock) {
+      logger.info(`[EventEmitter:Mock] Emitted event [${eventType}] ID: ${eventId}`, { data });
+      if (config.WEBHOOK_AFRICACRYPTO_URL) {
+        void this.deliverDirectWebhook(envelope as CustodyVaultEvent);
+      }
+      return;
     }
 
     if (!this.channel) {
@@ -315,21 +315,44 @@ export class CustodyEventEmitter {
     const webhookUrl = config.WEBHOOK_AFRICACRYPTO_URL;
     if (!webhookUrl) return;
 
-    try {
-      const response = await fetch(webhookUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Vault-Event-Id': envelope.eventId,
-          'X-Vault-Event-Type': envelope.eventType,
-          'X-Vault-Signature': envelope.signature,
-          'X-Vault-Timestamp': envelope.timestamp,
-        },
-        body: JSON.stringify(envelope),
-      });
-      logger.info(`[EventEmitter] Direct webhook delivered [${envelope.eventType}]: HTTP status ${response.status}`);
-    } catch (err) {
-      logger.warn(`[EventEmitter] Direct webhook delivery attempted (offline/unreachable): ${err instanceof Error ? err.message : String(err)}`);
+    const maxAttempts = Math.min(config.WEBHOOK_MAX_RETRIES, 3);
+    const body = JSON.stringify(envelope);
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 10000);
+      try {
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Vault-Event-Id': envelope.eventId,
+            'X-Vault-Event-Type': envelope.eventType,
+            'X-Vault-Signature': envelope.signature,
+            'X-Vault-Timestamp': envelope.timestamp,
+          },
+          body,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          logger.info(`[EventEmitter] Direct webhook delivered [${envelope.eventType}] ID: ${envelope.eventId}: HTTP ${response.status}`);
+          return;
+        }
+
+        const errText = await response.text().catch(() => '');
+        logger.warn(`[EventEmitter] Direct webhook HTTP ${response.status} on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${errText}`);
+      } catch (err) {
+        clearTimeout(timeoutId);
+        logger.warn(`[EventEmitter] Direct webhook error on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${err instanceof Error ? err.message : String(err)}`);
+      }
+
+      if (attempt < maxAttempts) {
+        const delay = config.WEBHOOK_RETRY_DELAY_MS * Math.pow(2, attempt - 1);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
     }
   }
 }

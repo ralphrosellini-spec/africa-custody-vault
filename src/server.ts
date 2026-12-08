@@ -11,6 +11,7 @@ import { logger } from './utils/logger';
 import { DepositListenerManager } from './listeners/DepositListenerManager';
 import { GasMonitor } from './listeners/GasMonitor';
 import { ReconciliationService } from './services/ReconciliationService';
+import { eventEmitter } from './events/EventEmitter';
 
 const PORT = parseInt(process.env['PORT'] ?? '3000', 10);
 
@@ -43,21 +44,26 @@ async function bootstrap(): Promise<void> {
     xrpWsUrl: process.env['XRP_WS_URL'],
   });
 
-  // 3. Start Express server
+  // 3. Connect event emitter / webhook dispatcher
+  await eventEmitter.connect();
+  await eventEmitter.startWebhookDelivery();
+  logger.info('[Server] Event emitter initialized');
+
+  // 4. Start Express server
   const app = createApp();
   server = http.createServer(app);
   await new Promise<void>((resolve) => server.listen(PORT, '0.0.0.0', resolve));
   logger.info(`[Server] Listening on 0.0.0.0:${PORT}`);
 
-  // 4. Start blockchain listeners
+  // 5. Start blockchain listeners
   await listenerManager.startAll();
   logger.info('[Server] Blockchain listeners started');
 
-  // 5. Start gas monitor
+  // 6. Start gas monitor
   gasMonitor.start();
   logger.info('[Server] Gas monitor started');
 
-  // 6. Start reconciliation schedule
+  // 7. Start reconciliation schedule
   reconciliationService.startSchedule();
   logger.info('[Server] Reconciliation scheduler started');
 
@@ -74,6 +80,7 @@ async function shutdown(signal: string): Promise<void> {
   reconciliationService.stopSchedule();
   gasMonitor.stop();
   await listenerManager.stop();
+  await eventEmitter.disconnect();
 
   // Close DB pool
   await closePool();
