@@ -8,6 +8,11 @@ import { createHmac } from 'crypto';
 import { v4 as uuidv4 } from 'uuid';
 import { EventType } from '../types/index';
 import { CustodyVaultEvent } from './EventTypes';
+import {
+  buildFireblocksWebhookPayload,
+  loadJwsPrivateKey,
+  signFireblocksDetachedJws,
+} from './FireblocksWebhook';
 import { logger } from '../utils/logger';
 import { config } from '../utils/config';
 
@@ -189,6 +194,101 @@ export class CustodyEventEmitter {
     }
   }
 
+  private buildOutboundRequest(webhookUrl: string, envelope: CustodyVaultEvent): {
+    body: string;
+    headers: Record<string, string>;
+  } {
+    const useFireblocks =
+      config.WEBHOOK_MODE === 'fireblocks' || webhookUrl.includes('/fireblocks/webhook');
+
+    if (useFireblocks) {
+      const fbPayload = buildFireblocksWebhookPayload(envelope);
+      const body = JSON.stringify(fbPayload);
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+        'X-Vault-Event-Id': envelope.eventId,
+        'X-Vault-Event-Type': envelope.eventType,
+        'X-Vault-Signature': envelope.signature,
+        'X-Vault-Timestamp': envelope.timestamp,
+      };
+
+      const pem = loadJwsPrivateKey(config.WEBHOOK_JWS_PRIVATE_KEY_PATH);
+      if (pem) {
+        headers['fireblocks-webhook-signature'] = signFireblocksDetachedJws(
+          body,
+          pem,
+          config.WEBHOOK_JWS_KEY_ID,
+        );
+      } else {
+        logger.warn('[EventEmitter] WEBHOOK_JWS_PRIVATE_KEY_PATH not loaded; sending without detached JWS header');
+      }
+      return { body, headers };
+    }
+
+    return {
+      body: JSON.stringify(envelope),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Vault-Event-Id': envelope.eventId,
+        'X-Vault-Event-Type': envelope.eventType,
+        'X-Vault-Signature': envelope.signature,
+        'X-Vault-Timestamp': envelope.timestamp,
+      },
+    };
+  }
+
+  private async postWebhookWithRetries(
+    webhookUrl: string,
+    envelope: CustodyVaultEvent,
+    maxAttempts: number,
+  ): Promise<boolean> {
+    const { body, headers } = this.buildOutboundRequest(webhookUrl, envelope);
+
+    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        logger.info(
+          `[EventEmitter] Delivering webhook attempt ${attempt}/${maxAttempts} for event [${envelope.eventType}] ID: ${envelope.eventId}`,
+        );
+
+        const response = await fetch(webhookUrl, {
+          method: 'POST',
+          headers,
+          body,
+          signal: controller.signal,
+        });
+
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          logger.info(
+            `[EventEmitter] Webhook delivered [${envelope.eventType}] ID: ${envelope.eventId}: HTTP ${response.status}`,
+          );
+          return true;
+        }
+
+        const responseText = await response.text().catch(() => '');
+        logger.warn(
+          `[EventEmitter] Webhook HTTP ${response.status} on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${responseText}`,
+        );
+      } catch (err: unknown) {
+        clearTimeout(timeoutId);
+        const errorMessage = err instanceof Error ? err.message : String(err);
+        logger.warn(
+          `[EventEmitter] Webhook error on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${errorMessage}`,
+        );
+      }
+
+      if (attempt < maxAttempts) {
+        const delay = config.WEBHOOK_RETRY_DELAY_MS * Math.pow(2, attempt - 1);
+        await new Promise((resolve) => setTimeout(resolve, delay));
+      }
+    }
+
+    return false;
+  }
+
   /**
    * Start consumer on the webhook queue to deliver HTTP POST callbacks to AfricaCrypto.
    */
@@ -244,116 +344,24 @@ export class CustodyEventEmitter {
           return;
         }
 
-        const maxRetries = config.WEBHOOK_MAX_RETRIES;
-        const initialDelayMs = config.WEBHOOK_RETRY_DELAY_MS;
-
-        let attempt = 0;
-        let delivered = false;
-
-        while (attempt < maxRetries && !delivered) {
-          attempt++;
-          try {
-            logger.info(
-              `[EventEmitter] Delivering webhook attempt ${attempt}/${maxRetries} for event [${envelope.eventType}] ID: ${envelope.eventId}`
-            );
-
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 15000);
-
-            const response = await fetch(webhookUrl, {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Vault-Event-Id': envelope.eventId,
-                'X-Vault-Event-Type': envelope.eventType,
-                'X-Vault-Signature': envelope.signature,
-                'X-Vault-Timestamp': envelope.timestamp,
-              },
-              body: rawContent,
-              signal: controller.signal,
-            });
-
-            clearTimeout(timeoutId);
-
-            if (response.ok) {
-              delivered = true;
-              logger.info(
-                `[EventEmitter] Successfully delivered event [${envelope.eventType}] ID: ${envelope.eventId}. HTTP Status: ${response.status}`
-              );
-              this.channel?.ack(msg);
-              return;
-            } else {
-              const responseText = await response.text().catch(() => '');
-              logger.warn(
-                `[EventEmitter] Webhook delivery HTTP status ${response.status} on attempt ${attempt}: ${responseText}`
-              );
-            }
-          } catch (err: unknown) {
-            const errorMessage = err instanceof Error ? err.message : String(err);
-            logger.warn(`[EventEmitter] Webhook delivery failure on attempt ${attempt}/${maxRetries}: ${errorMessage}`);
-          }
-
-          if (!delivered && attempt < maxRetries) {
-            const delay = initialDelayMs * Math.pow(2, attempt - 1);
-            logger.info(`[EventEmitter] Backing off for ${delay}ms before retry ${attempt + 1}...`);
-            await new Promise((resolve) => setTimeout(resolve, delay));
-          }
-        }
-
-        if (!delivered) {
+        const delivered = await this.postWebhookWithRetries(webhookUrl, envelope, config.WEBHOOK_MAX_RETRIES);
+        if (delivered) {
+          this.channel?.ack(msg);
+        } else {
           logger.error(
-            `[EventEmitter] Max delivery attempts (${maxRetries}) exhausted for event [${envelope.eventType}] ID: ${envelope.eventId}. Moving to DLQ.`
+            `[EventEmitter] Max delivery attempts (${config.WEBHOOK_MAX_RETRIES}) exhausted for event [${envelope.eventType}] ID: ${envelope.eventId}. Moving to DLQ.`,
           );
           this.channel?.nack(msg, false, false);
         }
       },
-      { noAck: false }
+      { noAck: false },
     );
   }
 
   private async deliverDirectWebhook(envelope: CustodyVaultEvent): Promise<void> {
     const webhookUrl = config.WEBHOOK_AFRICACRYPTO_URL;
     if (!webhookUrl) return;
-
-    const maxAttempts = Math.min(config.WEBHOOK_MAX_RETRIES, 3);
-    const body = JSON.stringify(envelope);
-
-    for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-      const controller = new AbortController();
-      const timeoutId = setTimeout(() => controller.abort(), 10000);
-      try {
-        const response = await fetch(webhookUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'X-Vault-Event-Id': envelope.eventId,
-            'X-Vault-Event-Type': envelope.eventType,
-            'X-Vault-Signature': envelope.signature,
-            'X-Vault-Timestamp': envelope.timestamp,
-          },
-          body,
-          signal: controller.signal,
-        });
-
-        clearTimeout(timeoutId);
-
-        if (response.ok) {
-          logger.info(`[EventEmitter] Direct webhook delivered [${envelope.eventType}] ID: ${envelope.eventId}: HTTP ${response.status}`);
-          return;
-        }
-
-        const errText = await response.text().catch(() => '');
-        logger.warn(`[EventEmitter] Direct webhook HTTP ${response.status} on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${errText}`);
-      } catch (err) {
-        clearTimeout(timeoutId);
-        logger.warn(`[EventEmitter] Direct webhook error on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${err instanceof Error ? err.message : String(err)}`);
-      }
-
-      if (attempt < maxAttempts) {
-        const delay = config.WEBHOOK_RETRY_DELAY_MS * Math.pow(2, attempt - 1);
-        await new Promise((resolve) => setTimeout(resolve, delay));
-      }
-    }
+    await this.postWebhookWithRetries(webhookUrl, envelope, config.WEBHOOK_MAX_RETRIES);
   }
 }
 

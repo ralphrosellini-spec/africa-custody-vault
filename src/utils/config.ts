@@ -43,6 +43,9 @@ export const configSchema = z.object({
 
   // Webhooks
   WEBHOOK_AFRICACRYPTO_URL: z.string().url().optional(),
+  WEBHOOK_MODE: z.enum(['native', 'fireblocks']).default('native'),
+  WEBHOOK_JWS_PRIVATE_KEY_PATH: z.string().optional(),
+  WEBHOOK_JWS_KEY_ID: z.string().default('vault-webhook-key-1'),
   WEBHOOK_MAX_RETRIES: z.coerce.number().int().positive().default(5),
   WEBHOOK_RETRY_DELAY_MS: z.coerce.number().int().positive().default(1000),
 

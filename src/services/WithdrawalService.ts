@@ -218,7 +218,7 @@ export class WithdrawalService {
     const wResult = await pool.request()
       .input('id', sql.UniqueIdentifier, withdrawalId)
       .query(`
-        SELECT w.user_id, w.asset, w.network, w.net_amount_sent, u.external_user_id
+        SELECT w.user_id, w.asset, w.network, w.net_amount_sent, w.destination_address, u.external_user_id
         FROM ${TABLES.WITHDRAWALS} w
         JOIN ${TABLES.USERS} u ON u.id = w.user_id
         WHERE w.id = @id
@@ -229,6 +229,7 @@ export class WithdrawalService {
       asset: string;
       network: string;
       net_amount_sent: string;
+      destination_address?: string;
       external_user_id: string;
     } | undefined;
 
@@ -275,6 +276,7 @@ export class WithdrawalService {
           asset: w.asset,
           network: w.network,
           netAmountSent: String(w.net_amount_sent),
+          destinationAddress: w.destination_address ?? '',
           externalUserId: w.external_user_id,
         });
       } catch (emitErr) {
@@ -294,7 +296,7 @@ export class WithdrawalService {
     const result = await pool.request()
       .input('id', sql.UniqueIdentifier, withdrawalId)
       .query(`
-        SELECT w.user_id, w.gross_amount, w.asset, w.network, u.external_user_id
+        SELECT w.user_id, w.gross_amount, w.asset, w.network, w.destination_address, u.external_user_id
         FROM ${TABLES.WITHDRAWALS} w
         JOIN ${TABLES.USERS} u ON u.id = w.user_id
         WHERE w.id = @id
@@ -305,6 +307,7 @@ export class WithdrawalService {
       gross_amount: string;
       asset: string;
       network: string;
+      destination_address?: string;
       external_user_id: string;
     } | undefined;
 
@@ -348,6 +351,8 @@ export class WithdrawalService {
           reason,
           asset: w.asset,
           network: w.network,
+          grossAmount: String(w.gross_amount),
+          destinationAddress: w.destination_address ?? '',
           externalUserId: w.external_user_id,
         });
       } catch (emitErr) {
