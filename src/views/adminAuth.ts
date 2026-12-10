@@ -90,7 +90,31 @@ export function getAdminLoginHtml(): string {
       font-size: 1.15rem;
       text-align: center;
     }
-    button {
+    .pw-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .pw-wrap input {
+      padding-right: 4.2rem;
+    }
+    .pw-toggle {
+      position: absolute;
+      right: 0.55rem;
+      background: #1f2937;
+      color: #d1d5db;
+      border: 1px solid #374151;
+      border-radius: 6px;
+      padding: 0.3rem 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .pw-toggle:hover {
+      border-color: #06b6d4;
+      color: #ffffff;
+    }
+    button[type="submit"] {
       width: 100%;
       padding: 0.8rem;
       margin-top: 0.5rem;
@@ -102,7 +126,7 @@ export function getAdminLoginHtml(): string {
       font-size: 0.95rem;
       cursor: pointer;
     }
-    button:disabled {
+    button[type="submit"]:disabled {
       opacity: 0.6;
       cursor: not-allowed;
     }
@@ -141,7 +165,10 @@ export function getAdminLoginHtml(): string {
       </div>
       <div class="field">
         <label for="password">Password</label>
-        <input id="password" name="password" type="password" autocomplete="current-password" required />
+        <div class="pw-wrap">
+          <input id="password" name="password" type="password" autocomplete="current-password" required />
+          <button id="togglePwBtn" class="pw-toggle" type="button" aria-label="Show password">Show</button>
+        </div>
       </div>
       <div class="field">
         <label for="totpCode">2FA Authenticator Code (6 digits)</label>
@@ -157,6 +184,15 @@ export function getAdminLoginHtml(): string {
     const form = document.getElementById('loginForm');
     const errBox = document.getElementById('errBox');
     const submitBtn = document.getElementById('submitBtn');
+    const pwInput = document.getElementById('password');
+    const togglePwBtn = document.getElementById('togglePwBtn');
+
+    togglePwBtn.addEventListener('click', () => {
+      const hidden = pwInput.type === 'password';
+      pwInput.type = hidden ? 'text' : 'password';
+      togglePwBtn.textContent = hidden ? 'Hide' : 'Show';
+      togglePwBtn.setAttribute('aria-label', hidden ? 'Hide password' : 'Show password');
+    });
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
