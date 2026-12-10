@@ -9,10 +9,13 @@ import cors from 'cors';
 import { v4 as uuidv4 } from 'uuid';
 import apiRouter from './api/index';
 import { errorHandler, notFoundHandler } from './api/middleware/errorHandler';
-import { API_PREFIX, REQUIRED_CONFIRMATIONS } from './utils/constants';
+import { API_PREFIX, REQUIRED_CONFIRMATIONS, TABLES } from './utils/constants';
 import { config } from './utils/config';
 import { logger } from './utils/logger';
+import { getPool, sql } from './db/connection';
+import { verifyTotpCode, createSessionToken, verifySessionToken } from './utils/totp';
 import { getDashboardHtml } from './views/dashboard';
+import { getAdminLoginHtml } from './views/adminAuth';
 import { WalletService } from './services/WalletService';
 import { DepositService } from './services/DepositService';
 import { SweepService } from './services/SweepService';
@@ -39,33 +42,81 @@ function safeEqualString(a: string, b: string): boolean {
   return timingSafeEqual(bufA, bufB);
 }
 
+function parseCookies(cookieHeader: string | undefined): Record<string, string> {
+  const result: Record<string, string> = {};
+  if (!cookieHeader) return result;
+  for (const part of cookieHeader.split(';')) {
+    const idx = part.indexOf('=');
+    if (idx <= 0) continue;
+    const key = part.slice(0, idx).trim();
+    const val = part.slice(idx + 1).trim();
+    result[key] = decodeURIComponent(val);
+  }
+  return result;
+}
+
+function getExpectedAdminCreds(): { username: string; password?: string; totpSecret?: string } {
+  return {
+    username: config.ADMIN_USERNAME ?? config.PORTAL_USERNAME ?? 'admin',
+    password: config.ADMIN_PASSWORD ?? config.PORTAL_PASSWORD,
+    totpSecret: config.ADMIN_TOTP_SECRET,
+  };
+}
+
+function getAuthenticatedAdmin(req: Request): { username: string } | null {
+  const cookies = parseCookies(req.headers.cookie);
+  const token = cookies['cv_admin_session'];
+  if (!token) return null;
+  return verifySessionToken(token, config.HMAC_SECRET);
+}
+
 /**
- * Optional HTTP Basic Auth middleware for the web portal and demo routes.
- * Active only when PORTAL_PASSWORD is set in environment variables.
+ * Enforce strict host separation between API domain (vault.africacrypto.com)
+ * and Admin domain (vault-admin.africacrypto.com). Localhost/SSM tunnel allows both.
+ */
+function enforceDomainSeparation(req: Request, res: Response, next: NextFunction): void {
+  const rawHost = (req.headers.host ?? req.hostname ?? '').split(':')[0]?.toLowerCase() ?? '';
+  const reqPath = req.path.toLowerCase();
+
+  if (rawHost === 'vault-admin.africacrypto.com') {
+    if (reqPath === '/api' || reqPath.startsWith('/api/')) {
+      res.status(403).json({
+        success: false,
+        error: 'Exchange API endpoints are disabled on vault-admin.africacrypto.com',
+      });
+      return;
+    }
+  } else if (rawHost === 'vault.africacrypto.com') {
+    const allowedApiPaths =
+      reqPath.startsWith('/api/') ||
+      reqPath === '/health' ||
+      reqPath === '/webhook/test-receiver';
+    if (!allowedApiPaths) {
+      res.status(403).json({
+        success: false,
+        error: 'Admin portal routes are disabled on vault.africacrypto.com',
+      });
+      return;
+    }
+  }
+
+  next();
+}
+
+/**
+ * Compulsory Admin Session + 2FA auth for admin portal / demo API routes.
+ * Active whenever ADMIN_PASSWORD (or PORTAL_PASSWORD) is configured.
  */
 function portalAuth(req: Request, res: Response, next: NextFunction): void {
-  const expectedPass = config.PORTAL_PASSWORD;
-  if (!expectedPass) {
+  const creds = getExpectedAdminCreds();
+  if (!creds.password) {
     next();
     return;
   }
 
-  const expectedUser = config.PORTAL_USERNAME ?? 'admin';
-  const authHeader = req.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Basic ')) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="AfricaCrypto Custody Vault"');
-    res.status(401).json({ success: false, error: 'Authentication required' });
-    return;
-  }
-
-  const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf8');
-  const colonIdx = decoded.indexOf(':');
-  const user = colonIdx >= 0 ? decoded.slice(0, colonIdx) : '';
-  const pass = colonIdx >= 0 ? decoded.slice(colonIdx + 1) : '';
-
-  if (!safeEqualString(user, expectedUser) || !safeEqualString(pass, expectedPass)) {
-    res.setHeader('WWW-Authenticate', 'Basic realm="AfricaCrypto Custody Vault"');
-    res.status(401).json({ success: false, error: 'Invalid credentials' });
+  const session = getAuthenticatedAdmin(req);
+  if (!session) {
+    res.status(401).json({ success: false, error: 'Admin login and 2FA verification required' });
     return;
   }
 
@@ -74,6 +125,7 @@ function portalAuth(req: Request, res: Response, next: NextFunction): void {
 
 export function createApp(): express.Application {
   const app = express();
+  app.set('trust proxy', 1);
 
   // ---- Security headers ----
   app.use(helmet({
@@ -114,7 +166,7 @@ export function createApp(): express.Application {
     },
   }));
 
-  // ---- Request logging ----
+  // ---- Request logging & domain separation ----
   app.use((req: Request, _res, next) => {
     logger.info('[HTTP] Incoming request', {
       method: req.method,
@@ -123,10 +175,92 @@ export function createApp(): express.Application {
     });
     next();
   });
+  app.use(enforceDomainSeparation);
 
-  // ---- Interactive Portal Dashboard for Manager / Evaluator ----
-  app.get('/', portalAuth, (_req: Request, res: Response) => {
+  // ---- Admin Authentication (Compulsory Login + TOTP 2FA) ----
+  app.post('/admin/login', (req: Request, res: Response) => {
+    const creds = getExpectedAdminCreds();
+    if (!creds.password || !creds.totpSecret) {
+      res.status(503).json({
+        success: false,
+        error: 'Admin login and mandatory 2FA secret are not configured on server',
+      });
+      return;
+    }
+
+    const body = req.body as { username?: string; password?: string; totpCode?: string };
+    const username = String(body?.username ?? '').trim();
+    const password = String(body?.password ?? '');
+    const totpCode = String(body?.totpCode ?? '').trim();
+
+    if (!safeEqualString(username, creds.username) || !safeEqualString(password, creds.password)) {
+      logger.warn('[AdminAuth] Failed login attempt (bad credentials)', { username, ip: req.ip });
+      res.status(401).json({ success: false, error: 'Invalid username or password' });
+      return;
+    }
+
+    if (!verifyTotpCode(creds.totpSecret, totpCode)) {
+      logger.warn('[AdminAuth] Failed login attempt (invalid 2FA code)', { username, ip: req.ip });
+      res.status(401).json({ success: false, error: 'Invalid 6-digit 2FA authenticator code' });
+      return;
+    }
+
+    const token = createSessionToken(username, config.HMAC_SECRET);
+    const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+    const cookieParts = [
+      `cv_admin_session=${encodeURIComponent(token)}`,
+      'HttpOnly',
+      'SameSite=Lax',
+      'Path=/',
+      'Max-Age=28800',
+    ];
+    if (isHttps) cookieParts.push('Secure');
+    res.setHeader('Set-Cookie', cookieParts.join('; '));
+
+    logger.info('[AdminAuth] Admin logged in with compulsory 2FA', { username, ip: req.ip });
+    res.json({ success: true });
+  });
+
+  app.post('/admin/logout', (_req: Request, res: Response) => {
+    res.setHeader('Set-Cookie', 'cv_admin_session=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0');
+    res.json({ success: true });
+  });
+
+  app.post('/admin-portal/emergency-pause', portalAuth, async (req: Request, res: Response) => {
+    try {
+      const { paused, reason } = req.body as { paused?: boolean; reason?: string };
+      if (typeof paused !== 'boolean') {
+        res.status(400).json({ success: false, error: 'paused boolean is required' });
+        return;
+      }
+      const pool = await getPool();
+      const admin = getAuthenticatedAdmin(req);
+      await pool.request()
+        .input('value', sql.NVarChar, String(paused))
+        .input('reason', sql.NVarChar, String(reason ?? 'Admin portal action'))
+        .input('updated_by', sql.NVarChar, admin?.username ?? 'admin-portal')
+        .query(`
+          UPDATE ${TABLES.CONFIG}
+          SET [value] = @value,
+              description = @reason,
+              updated_at = SYSDATETIMEOFFSET(),
+              updated_by = @updated_by
+          WHERE [key] = 'emergency_pause'
+        `);
+      res.json({ success: true, data: { emergencyPause: paused, reason } });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  // ---- Interactive Portal Dashboard (Requires 2FA Login when configured) ----
+  app.get('/', (req: Request, res: Response) => {
+    const creds = getExpectedAdminCreds();
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
+    if (creds.password && !getAuthenticatedAdmin(req)) {
+      res.send(getAdminLoginHtml());
+      return;
+    }
     res.send(getDashboardHtml());
   });
 

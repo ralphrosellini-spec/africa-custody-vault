@@ -46,7 +46,10 @@ export const configSchema = z.object({
   WEBHOOK_MAX_RETRIES: z.coerce.number().int().positive().default(5),
   WEBHOOK_RETRY_DELAY_MS: z.coerce.number().int().positive().default(1000),
 
-  // Optional Portal Basic Auth (for GET / and /demo/*)
+  // Admin Portal Login + Mandatory TOTP 2FA
+  ADMIN_USERNAME: z.string().min(1).default('admin'),
+  ADMIN_PASSWORD: z.string().min(1).optional(),
+  ADMIN_TOTP_SECRET: z.string().min(16).optional(),
   PORTAL_USERNAME: z.string().min(1).optional(),
   PORTAL_PASSWORD: z.string().min(1).optional(),
 

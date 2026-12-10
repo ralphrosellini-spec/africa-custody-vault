@@ -322,9 +322,12 @@ export function getDashboardHtml(): string {
           <p class="subtitle">Institutional-Grade Self-Hosted Cryptocurrency Custody Engine</p>
         </div>
       </div>
-      <div class="status-badge">
-        <span class="pulse-dot"></span>
-        <span>Service Online • v1.0.0</span>
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <div class="status-badge">
+          <span class="pulse-dot"></span>
+          <span>Service Online • v1.0.0</span>
+        </div>
+        <button id="logoutBtn" type="button" style="background:#1f2937; color:#d1d5db; border:1px solid #374151; border-radius:8px; padding:0.45rem 0.85rem; font-size:0.82rem; font-weight:600; cursor:pointer;">Logout</button>
       </div>
     </header>
 
@@ -948,36 +951,44 @@ export function getDashboardHtml(): string {
     pauseBtn.addEventListener('click', async () => {
       pauseStatus.textContent = 'Activating emergency pause...';
       try {
-        const resp = await fetch('/api/v1/admin/emergency-pause', {
+        const resp = await fetch('/admin-portal/emergency-pause', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key-12345', 'X-Timestamp': String(Date.now()), 'X-Signature': 'demo' },
-          body: JSON.stringify({ paused: true, reason: 'Manual pause from dashboard' })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paused: true, reason: 'Manual pause from admin dashboard' })
         });
         const json = await resp.json();
         pauseStatus.style.color = '#ef4444';
         pauseStatus.textContent = json.success ? '⛔ PAUSED — All outgoing transactions blocked' : ('Error: ' + (json.error || 'Failed'));
       } catch (err) {
         pauseStatus.style.color = '#ef4444';
-        pauseStatus.textContent = 'Note: Auth headers required for real pause. Use Postman collection for authenticated calls.';
+        pauseStatus.textContent = 'Error: ' + err.message;
       }
     });
 
     resumeBtn.addEventListener('click', async () => {
       pauseStatus.textContent = 'Resuming operations...';
       try {
-        const resp = await fetch('/api/v1/admin/emergency-pause', {
+        const resp = await fetch('/admin-portal/emergency-pause', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Api-Key': 'test-api-key-12345', 'X-Timestamp': String(Date.now()), 'X-Signature': 'demo' },
-          body: JSON.stringify({ paused: false, reason: 'Manual resume from dashboard' })
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paused: false, reason: 'Manual resume from admin dashboard' })
         });
         const json = await resp.json();
         pauseStatus.style.color = '#10b981';
         pauseStatus.textContent = json.success ? '✅ RESUMED — Normal operations active' : ('Error: ' + (json.error || 'Failed'));
       } catch (err) {
         pauseStatus.style.color = '#10b981';
-        pauseStatus.textContent = 'Note: Use Postman collection with HMAC signing for authenticated calls.';
+        pauseStatus.textContent = 'Error: ' + err.message;
       }
     });
+
+    const logoutBtn = document.getElementById('logoutBtn');
+    if (logoutBtn) {
+      logoutBtn.addEventListener('click', async () => {
+        await fetch('/admin/logout', { method: 'POST' });
+        window.location.href = '/';
+      });
+    }
   </script>
 </body>
 </html>`;

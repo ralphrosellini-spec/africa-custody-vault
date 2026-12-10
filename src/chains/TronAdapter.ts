@@ -35,6 +35,7 @@ export class TronAdapter implements ChainAdapter {
   }
 
   async getTokenBalance(address: string, contractAddress: string): Promise<bigint> {
+    this.tronWeb.setAddress(address);
     const contract = await this.tronWeb.contract().at(contractAddress) as {
       balanceOf: (addr: string) => { call: () => Promise<{ _hex?: string } | bigint> };
     };
