@@ -407,11 +407,11 @@ export class PortalOverviewService {
       pool.request().input('limit', sql.Int, safeLimit).query(`
         SELECT TOP (@limit)
           wd.id, u.external_user_id AS externalUserId, wd.network, wd.asset,
-          wd.gross_amount AS grossAmount, wd.fee_amount AS feeAmount, wd.net_amount_sent AS netAmount,
-          wd.destination_address AS destinationAddress, wd.status, wd.tx_hash AS txHash, wd.created_at AS createdAt
+          wd.gross_amount AS grossAmount, wd.fee_charged AS feeAmount, wd.net_amount_sent AS netAmount,
+          wd.destination_address AS destinationAddress, wd.status, wd.tx_hash AS txHash, wd.requested_at AS createdAt
         FROM ${TABLES.WITHDRAWALS} wd
         LEFT JOIN ${TABLES.USERS} u ON wd.user_id = u.id
-        ORDER BY wd.created_at DESC
+        ORDER BY wd.requested_at DESC
       `),
       pool.request().input('limit', sql.Int, safeLimit).query(`
         SELECT TOP (@limit)
