@@ -3,6 +3,8 @@
 // ============================================================
 
 import express, { Request, Response, NextFunction } from 'express';
+import fs from 'fs';
+import path from 'path';
 import { createHmac, timingSafeEqual } from 'crypto';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -21,6 +23,8 @@ import { DepositService } from './services/DepositService';
 import { SweepService } from './services/SweepService';
 import { ReconciliationService } from './services/ReconciliationService';
 import { WithdrawalService } from './services/WithdrawalService';
+import { PortalOverviewService, PHASE1_ASSETS_CATALOG } from './services/PortalOverviewService';
+import { omnibusWithdrawalSchema, sweepSchema } from './api/middleware/validate';
 import { eventEmitter } from './events/EventEmitter';
 import { Network, Asset } from './types/index';
 
@@ -177,6 +181,14 @@ export function createApp(): express.Application {
   });
   app.use(enforceDomainSeparation);
 
+  // ---- Brand Assets (served only on Admin Portal / localhost due to domain separation) ----
+  const publicAssetsDir = fs.existsSync(path.join(__dirname, '../public/assets'))
+    ? path.join(__dirname, '../public/assets')
+    : path.join(process.cwd(), 'public/assets');
+  if (fs.existsSync(publicAssetsDir)) {
+    app.use('/assets', express.static(publicAssetsDir, { maxAge: '1d' }));
+  }
+
   // ---- Admin Authentication (Compulsory Login + TOTP 2FA) ----
   app.post('/admin/login', (req: Request, res: Response) => {
     const creds = getExpectedAdminCreds();
@@ -264,13 +276,103 @@ export function createApp(): express.Application {
     res.send(getDashboardHtml());
   });
 
-  // ---- Demo endpoint for live interactive address derivation ----
+  // ---- Demo & Portal Services ----
   const demoWalletService = new WalletService();
   const demoDepositService = new DepositService();
   const demoSweepService = new SweepService();
   const demoReconciliationService = new ReconciliationService();
   const demoWithdrawalService = new WithdrawalService();
+  const portalOverviewService = new PortalOverviewService();
   const receivedTestWebhooks: ReceivedTestWebhook[] = [];
+
+  // ---- Production Admin Portal Data & Action Routes ----
+  app.get('/admin-portal/overview', portalAuth, async (_req: Request, res: Response) => {
+    try {
+      const data = await portalOverviewService.getOverview();
+      res.json({ success: true, data, assetsCatalog: PHASE1_ASSETS_CATALOG });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get('/admin-portal/onchain-balances', portalAuth, async (_req: Request, res: Response) => {
+    try {
+      const data = await portalOverviewService.getOnChainBalances();
+      res.json({ success: true, data });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get('/admin-portal/users', portalAuth, async (req: Request, res: Response) => {
+    try {
+      const search = typeof req.query['search'] === 'string' ? req.query['search'] : undefined;
+      const users = await portalOverviewService.getUsers(search);
+      res.json({ success: true, data: users });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get('/admin-portal/users/:externalUserId', portalAuth, async (req: Request, res: Response) => {
+    try {
+      const extId = String(req.params['externalUserId'] ?? '').trim();
+      if (!extId) {
+        res.status(400).json({ success: false, error: 'externalUserId is required' });
+        return;
+      }
+      const detail = await portalOverviewService.getUserDetail(extId);
+      res.json({ success: true, data: detail });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.get('/admin-portal/transactions', portalAuth, async (_req: Request, res: Response) => {
+    try {
+      const data = await portalOverviewService.getTransactions(40);
+      res.json({ success: true, data });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.post('/admin-portal/sweep', portalAuth, async (req: Request, res: Response) => {
+    const parsed = sweepSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, error: 'Invalid externalUserId or network' });
+      return;
+    }
+    try {
+      const txHash = await demoSweepService.triggerSweep(parsed.data.externalUserId, parsed.data.network);
+      res.json({ success: true, data: { txHash } });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
+  app.post('/admin-portal/omnibus-withdrawal', portalAuth, async (req: Request, res: Response) => {
+    const parsed = omnibusWithdrawalSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, error: parsed.error.issues.map((i) => i.message).join(', ') });
+      return;
+    }
+    try {
+      const admin = getAuthenticatedAdmin(req);
+      const withdrawal = await demoWithdrawalService.createOmnibusWithdrawal({
+        asset: parsed.data.asset as Asset,
+        network: parsed.data.network,
+        destinationAddress: parsed.data.destinationAddress,
+        grossAmount: parsed.data.grossAmount,
+        requestorIp: req.ip ?? '127.0.0.1',
+        requestorApiKeyId: `admin-portal:${admin?.username ?? 'admin'}`,
+      });
+      res.status(202).json({ success: true, data: withdrawal });
+    } catch (err) {
+      const status = (err as { statusCode?: number }).statusCode ?? 500;
+      res.status(status).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
 
   app.post('/demo/derive', portalAuth, async (req: Request, res: Response) => {
     try {

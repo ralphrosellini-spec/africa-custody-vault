@@ -1,6 +1,6 @@
 // ============================================================
 // src/views/dashboard.ts
-// Interactive institutional dashboard rendered at GET /
+// Institutional AfricaCrypto Custody Vault Admin Website
 // ============================================================
 
 export function getDashboardHtml(): string {
@@ -9,1005 +9,1514 @@ export function getDashboardHtml(): string {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>AfricaCrypto — Custody Vault Portal</title>
+  <title>AfricaCrypto Custody Vault — Admin Console</title>
+  <link rel="icon" type="image/png" href="/assets/africa-crypto-logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <style>
     :root {
-      --bg: #090d16;
-      --card-bg: #111827;
-      --card-border: #1f2937;
-      --card-hover: #1e293b;
-      --text-main: #f3f4f6;
-      --text-muted: #9ca3af;
-      --accent: #06b6d4;
-      --accent-glow: rgba(6, 182, 212, 0.2);
-      --success: #10b981;
-      --success-glow: rgba(16, 185, 129, 0.2);
-      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --bg: #060a13;
+      --sidebar: #090f1d;
+      --card: #0e1627;
+      --card-2: #121c31;
+      --border: rgba(148, 163, 184, 0.13);
+      --border-strong: rgba(148, 163, 184, 0.24);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --teal: #00a884;
+      --teal-soft: rgba(0, 168, 132, 0.14);
+      --green: #10b981;
+      --gold: #facc15;
+      --gold-soft: rgba(250, 204, 21, 0.13);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.13);
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       --font-mono: 'JetBrains Mono', monospace;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      background-color: var(--bg);
-      color: var(--text-main);
+      background: var(--bg);
+      color: var(--text);
       font-family: var(--font-sans);
       min-height: 100vh;
-      padding: 2.5rem 1.5rem;
-      background-image: 
-        radial-gradient(circle at 15% 15%, rgba(6, 182, 212, 0.08) 0%, transparent 40%),
-        radial-gradient(circle at 85% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 40%);
+      display: flex;
+      background-image:
+        radial-gradient(circle at 12% 8%, rgba(0, 168, 132, 0.08) 0%, transparent 36%),
+        radial-gradient(circle at 92% 92%, rgba(250, 204, 21, 0.05) 0%, transparent 36%);
     }
-    .container {
-      max-width: 1100px;
-      margin: 0 auto;
+    .tricolor-top {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, #009a7b 0%, #00a651 45%, #fdd10a 72%, #e31e24 100%);
+      z-index: 60;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 264px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      border-right: 1px solid var(--border);
       display: flex;
       flex-direction: column;
-      gap: 2rem;
+      padding: 1.35rem 1rem 1.15rem;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 40;
     }
-    /* Header */
-    header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      padding-bottom: 1.5rem;
-      border-bottom: 1px solid var(--card-border);
-    }
-    .logo-group {
+    .brand-box {
       display: flex;
       align-items: center;
-      gap: 0.75rem;
+      gap: 0.78rem;
+      padding: 0.55rem 0.6rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
     }
-    .shield-icon {
+    .brand-emblem {
       width: 44px;
       height: 44px;
-      background: linear-gradient(135deg, #06b6d4, #3b82f6);
-      border-radius: 10px;
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 1.5rem;
-      box-shadow: 0 0 20px var(--accent-glow);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255,255,255,0.2);
+      flex-shrink: 0;
     }
-    h1 {
-      font-size: 1.6rem;
+    .brand-emblem img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .brand-title {
+      font-size: 0.96rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .brand-sub {
+      font-size: 0.71rem;
+      color: var(--teal);
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .nav-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--dim);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 0.4rem 0.75rem;
+      margin-top: 0.25rem;
+    }
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.72rem;
+      padding: 0.7rem 0.85rem;
+      margin-bottom: 0.25rem;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover {
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+    }
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(0, 168, 132, 0.18), rgba(0, 168, 132, 0.06));
+      color: #ffffff;
+      border-color: rgba(0, 168, 132, 0.36);
+      box-shadow: 0 4px 14px rgba(0, 168, 132, 0.12);
+    }
+    .nav-btn svg {
+      width: 17px;
+      height: 17px;
+      flex-shrink: 0;
+      opacity: 0.9;
+    }
+
+    .sidebar-foot {
+      margin-top: auto;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .wordmark-card {
+      background: #ffffff;
+      border-radius: 10px;
+      padding: 0.5rem 0.75rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wordmark-card img {
+      width: 100%;
+      max-height: 36px;
+      object-fit: contain;
+      display: block;
+    }
+    .logout-btn {
+      width: 100%;
+      padding: 0.62rem 0.85rem;
+      border-radius: 9px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      color: #fca5a5;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .logout-btn:hover {
+      background: rgba(239, 68, 68, 0.2);
+      color: #ffffff;
+    }
+
+    /* Main Layout */
+    .main {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(6, 10, 19, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 0.95rem 1.8rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+    }
+    .mobile-menu-btn {
+      display: none;
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.65rem;
+      border-radius: 8px;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .page-title {
+      font-size: 1.18rem;
       font-weight: 800;
       letter-spacing: -0.02em;
     }
-    .subtitle {
-      color: var(--text-muted);
-      font-size: 0.88rem;
+    .page-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 1px;
     }
-    .status-badge {
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      flex-wrap: wrap;
+    }
+    .pill {
       display: inline-flex;
       align-items: center;
-      gap: 0.5rem;
-      background: rgba(16, 185, 129, 0.12);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-      color: var(--success);
-      padding: 0.4rem 0.9rem;
-      border-radius: 9999px;
-      font-size: 0.85rem;
-      font-weight: 600;
-    }
-    .pulse-dot {
-      width: 8px;
-      height: 8px;
-      background-color: var(--success);
-      border-radius: 50%;
-      box-shadow: 0 0 10px var(--success);
-      animation: pulse 2s infinite;
-    }
-    @keyframes pulse {
-      0%, 100% { opacity: 1; transform: scale(1); }
-      50% { opacity: 0.4; transform: scale(0.85); }
-    }
-
-    /* Grid */
-    .metrics-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-      gap: 1.25rem;
-    }
-    .metric-card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 12px;
-      padding: 1.25rem;
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-      transition: all 0.2s ease;
-    }
-    .metric-card:hover {
-      border-color: rgba(6, 182, 212, 0.4);
-      transform: translateY(-2px);
-    }
-    .metric-title {
+      gap: 0.45rem;
+      padding: 0.36rem 0.78rem;
+      border-radius: 999px;
       font-size: 0.75rem;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-muted);
       font-weight: 700;
+      border: 1px solid transparent;
     }
-    .metric-value {
-      font-size: 1.4rem;
-      font-weight: 700;
-      color: var(--text-main);
-    }
-    .metric-desc {
-      font-size: 0.82rem;
-      color: var(--text-muted);
+    .pill-ok { background: var(--teal-soft); color: #34d399; border-color: rgba(0, 168, 132, 0.32); }
+    .pill-warn { background: var(--gold-soft); color: #fde047; border-color: rgba(250, 204, 21, 0.34); }
+    .pill-danger { background: var(--red-soft); color: #fca5a5; border-color: rgba(239, 68, 68, 0.36); }
+    .pill-info { background: var(--blue-soft); color: #7dd3fc; border-color: rgba(56, 189, 248, 0.3); }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
     }
 
-    /* Main Card */
-    .card {
-      background: var(--card-bg);
-      border: 1px solid var(--card-border);
-      border-radius: 14px;
-      padding: 1.75rem;
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    .content {
+      padding: 1.6rem 1.8rem 2.5rem;
+      max-width: 1380px;
+      width: 100%;
+      margin: 0 auto;
     }
-    .card-header {
+    .tab-view { display: none; }
+    .tab-view.active { display: block; animation: fadeIn 0.18s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Hero Banner (Overview) */
+    .hero-banner {
+      background: linear-gradient(135deg, rgba(0, 168, 132, 0.14) 0%, rgba(14, 22, 39, 0.96) 55%, rgba(250, 204, 21, 0.08) 100%);
+      border: 1px solid rgba(0, 168, 132, 0.25);
+      border-radius: 16px;
+      padding: 1.25rem 1.45rem;
       display: flex;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
+      gap: 1.25rem;
       flex-wrap: wrap;
+      margin-bottom: 1.35rem;
+    }
+    .hero-left {
+      display: flex;
+      align-items: center;
       gap: 1rem;
     }
-    .card-title {
-      font-size: 1.15rem;
+    .hero-logo-wrap {
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 0.45rem 0.9rem;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      flex-shrink: 0;
+    }
+    .hero-logo-wrap img {
+      height: 36px;
+      width: auto;
+      display: block;
+      object-fit: contain;
+    }
+    .hero-title { font-size: 1.05rem; font-weight: 800; }
+    .hero-desc { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+
+    /* Grid & Cards */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 1.35rem;
+    }
+    .kpi-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.15rem 1.25rem;
+      position: relative;
+      overflow: hidden;
+    }
+    .kpi-label {
+      font-size: 0.74rem;
       font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.45rem;
+    }
+    .kpi-val {
+      font-size: 1.72rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+    }
+    .kpi-sub {
+      font-size: 0.76rem;
+      color: var(--dim);
+      margin-top: 0.45rem;
     }
 
-    /* Interactive Form */
-    .form-group {
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 1.35rem 1.4rem;
+      margin-bottom: 1.35rem;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1rem;
+    }
+    .card-title {
+      font-size: 1rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+    }
+    .card-sub {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 1.25rem;
+    }
+
+    /* Buttons & Inputs */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      padding: 0.6rem 1rem;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      font-family: var(--font-sans);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.14s ease;
+    }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary {
+      background: linear-gradient(135deg, #00a884, #008a6b);
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(0, 168, 132, 0.24);
+    }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-1px); }
+    .btn-secondary {
+      background: var(--card-2);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .btn-secondary:hover:not(:disabled) { border-color: var(--teal); }
+    .btn-danger {
+      background: #dc2626;
+      color: #ffffff;
+    }
+    .btn-danger:hover:not(:disabled) { background: #b91c1c; }
+    .btn-sm { padding: 0.32rem 0.65rem; font-size: 0.74rem; border-radius: 7px; }
+
+    .input, select {
+      width: 100%;
+      padding: 0.64rem 0.85rem;
+      background: #070b15;
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      outline: none;
+    }
+    .input:focus, select:focus {
+      border-color: var(--teal);
+      box-shadow: 0 0 0 2px rgba(0, 168, 132, 0.2);
+    }
+    .form-row {
       display: flex;
       gap: 0.75rem;
       flex-wrap: wrap;
+      align-items: flex-end;
     }
-    .input-field {
-      flex: 1;
-      min-width: 260px;
-      background: #0f172a;
-      border: 1px solid #334155;
-      color: var(--text-main);
-      padding: 0.75rem 1rem;
-      border-radius: 8px;
-      font-size: 0.95rem;
-      font-family: var(--font-mono);
-      outline: none;
-      transition: border-color 0.2s;
-    }
-    .input-field:focus {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent-glow);
-    }
-    .btn {
-      background: linear-gradient(135deg, #06b6d4, #0284c7);
-      color: #fff;
-      border: none;
-      padding: 0.75rem 1.4rem;
-      border-radius: 8px;
-      font-weight: 600;
-      font-size: 0.92rem;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.5rem;
-      transition: all 0.2s;
-    }
-    .btn:hover {
-      filter: brightness(1.1);
-      box-shadow: 0 0 15px var(--accent-glow);
-    }
-    .btn-secondary {
-      background: #1e293b;
-      border: 1px solid #334155;
-      color: var(--text-main);
-    }
-    .btn-secondary:hover {
-      background: #334155;
-      box-shadow: none;
+    .form-group { flex: 1; min-width: 170px; }
+    .form-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
     }
 
-    /* Results Table */
-    .table-container {
+    /* Tables */
+    .table-wrap {
       overflow-x: auto;
-      border: 1px solid var(--card-border);
-      border-radius: 8px;
-      display: none;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: #090e1a;
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 0.88rem;
-    }
-    th, td {
-      padding: 0.85rem 1rem;
+      font-size: 0.82rem;
       text-align: left;
     }
     th {
-      background: #0f172a;
-      color: var(--text-muted);
-      font-weight: 600;
-      border-bottom: 1px solid var(--card-border);
-      font-size: 0.78rem;
+      padding: 0.75rem 0.95rem;
+      background: #0d1526;
+      color: var(--muted);
+      font-size: 0.71rem;
+      font-weight: 700;
       text-transform: uppercase;
-      letter-spacing: 0.05em;
+      letter-spacing: 0.06em;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
     }
-    tr:not(:last-child) td {
-      border-bottom: 1px solid rgba(255,255,255,0.05);
+    td {
+      padding: 0.75rem 0.95rem;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.08);
+      vertical-align: middle;
     }
-    tr:hover td {
-      background: rgba(255,255,255,0.02);
-    }
-    .badge-chain {
-      background: #1e293b;
-      padding: 0.25rem 0.6rem;
-      border-radius: 6px;
-      font-weight: 600;
-      font-size: 0.8rem;
-      color: var(--accent);
-      border: 1px solid rgba(6, 182, 212, 0.3);
-    }
-    .mono-address {
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: rgba(255, 255, 255, 0.02); }
+    .mono { font-family: var(--font-mono); font-size: 0.78rem; }
+    .addr-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
       font-family: var(--font-mono);
-      font-size: 0.84rem;
+      font-size: 0.76rem;
       color: #e2e8f0;
-      word-break: break-all;
     }
-    .copy-btn {
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 0.3rem; }
+    .chip {
+      background: rgba(148, 163, 184, 0.11);
+      color: #cbd5e1;
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 0.14rem 0.46rem;
+      border-radius: 6px;
+      font-size: 0.69rem;
+      font-weight: 700;
+      font-family: var(--font-mono);
+    }
+
+    pre.console {
+      background: #050811;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 0.9rem 1rem;
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      color: #a7f3d0;
+      overflow-x: auto;
+      max-height: 290px;
+      line-height: 1.5;
+      margin-top: 0.8rem;
+    }
+
+    /* Sub-tabs */
+    .subtabs {
+      display: inline-flex;
+      background: #090f1d;
+      padding: 0.28rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      gap: 0.25rem;
+      margin-bottom: 1rem;
+    }
+    .subtab {
       background: transparent;
       border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 0.2rem 0.4rem;
-      font-size: 0.8rem;
-    }
-    .copy-btn:hover {
-      color: var(--accent);
-    }
-
-    /* Code block */
-    pre {
-      background: #0a0f1d;
-      border: 1px solid #1e293b;
-      padding: 1rem;
+      color: var(--muted);
+      padding: 0.45rem 0.9rem;
       border-radius: 8px;
-      color: #38bdf8;
-      font-family: var(--font-mono);
-      font-size: 0.85rem;
-      overflow-x: auto;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .subtab.active {
+      background: var(--teal-soft);
+      color: #34d399;
     }
 
-    /* Footer */
-    footer {
+    /* Toast */
+    .toast-box {
+      position: fixed;
+      right: 1.35rem;
+      bottom: 1.35rem;
+      z-index: 90;
       display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 1rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--card-border);
-      color: var(--text-muted);
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .toast {
+      background: #0f172a;
+      border: 1px solid rgba(0, 168, 132, 0.45);
+      color: #f8fafc;
+      padding: 0.72rem 1rem;
+      border-radius: 10px;
       font-size: 0.82rem;
+      font-weight: 600;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
     }
-    a {
-      color: var(--accent);
-      text-decoration: none;
-    }
-    a:hover {
-      text-decoration: underline;
+    .toast.err { border-color: rgba(239, 68, 68, 0.5); color: #fecaca; }
+
+    @media (max-width: 960px) {
+      .sidebar {
+        position: fixed;
+        left: -280px;
+        transition: left 0.2s ease;
+      }
+      .sidebar.open { left: 0; }
+      .mobile-menu-btn { display: inline-flex; }
+      .content { padding: 1.1rem; }
+      .topbar { padding: 0.85rem 1.1rem; }
+      .split-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div class="container">
-    <!-- Header -->
-    <header>
-      <div class="logo-group">
-        <div class="shield-icon">🛡️</div>
+  <div class="tricolor-top"></div>
+
+  <aside id="sidebar" class="sidebar">
+    <div class="brand-box">
+      <div class="brand-emblem">
+        <img src="/assets/africa-crypto-logo.png" alt="AfricaCrypto Icon" />
+      </div>
+      <div>
+        <div class="brand-title">AfricaCrypto</div>
+        <div class="brand-sub">Custody Vault</div>
+      </div>
+    </div>
+
+    <div class="nav-label">Operations</div>
+    <button class="nav-btn active" data-tab="overview">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      Overview &amp; Reserves
+    </button>
+    <button class="nav-btn" data-tab="vaults">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      Vaults &amp; Users
+    </button>
+    <button class="nav-btn" data-tab="transactions">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+      Transactions Ledger
+    </button>
+
+    <div class="nav-label">Governance</div>
+    <button class="nav-btn" data-tab="treasury">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      Treasury &amp; Controls
+    </button>
+    <button class="nav-btn" data-tab="assets">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9 12h6"/><path d="M12 9v6"/></svg>
+      Assets &amp; Sandbox
+    </button>
+
+    <div class="sidebar-foot">
+      <div class="wordmark-card">
+        <img src="/assets/africa-crypto-wordmark.jpg" alt="AfricaCrypto Wordmark" />
+      </div>
+      <button id="logoutBtn" type="button" class="logout-btn">Sign Out (End 2FA Session)</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="mobileMenuBtn" class="mobile-menu-btn" type="button">Menu</button>
         <div>
-          <h1>AfricaCrypto Custody Vault</h1>
-          <p class="subtitle">Institutional-Grade Self-Hosted Cryptocurrency Custody Engine</p>
+          <div id="topbarTitle" class="page-title">Custody Overview &amp; Omnibus Reserves</div>
+          <div class="page-sub">MPC/BIP44 Multi-Chain Infrastructure • Phase 1 Live (10 Networks / 22 Assets)</div>
         </div>
       </div>
-      <div style="display:flex; align-items:center; gap:0.75rem;">
-        <div class="status-badge">
-          <span class="pulse-dot"></span>
-          <span>Service Online • v1.0.0</span>
-        </div>
-        <button id="logoutBtn" type="button" style="background:#1f2937; color:#d1d5db; border:1px solid #374151; border-radius:8px; padding:0.45rem 0.85rem; font-size:0.82rem; font-weight:600; cursor:pointer;">Logout</button>
+      <div class="topbar-right">
+        <span id="globalSecurityBadge" class="pill pill-ok"><span class="dot"></span> Vault Operational</span>
+        <span class="pill pill-info">2FA Session Active</span>
+        <button id="globalRefreshBtn" type="button" class="btn btn-secondary btn-sm">Refresh Data</button>
       </div>
     </header>
 
-    <!-- Metrics -->
-    <div class="metrics-grid">
-      <div class="metric-card">
-        <span class="metric-title">Multi-Chain Engine</span>
-        <span class="metric-value">10 Networks</span>
-        <span class="metric-desc">BTC, ETH, SOL, TRX, XRP, BSC, Polygon, AVAX, LTC, DOGE (22 Assets)</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-title">Cryptographic Root</span>
-        <span class="metric-value">BIP32 / BIP44</span>
-        <span class="metric-desc">Zero-key persistence; keys zeroized immediately after sign</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-title">API Authentication</span>
-        <span class="metric-value">HMAC-SHA256</span>
-        <span class="metric-desc">Constant-time comparison + 5-min replay protection</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-title">Storage Architecture</span>
-        <span class="metric-value">Triple Vault</span>
-        <span class="metric-desc">User Deposit Vaults → Central Omnibus → Revenue Sweeping</span>
-      </div>
-    </div>
-
-    <!-- Live Interactive Playground -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">⚡ Live HD Address Derivation Playground</h2>
-        <span style="font-size:0.85rem; color:var(--text-muted);">Try entering any user ID to derive unique multi-chain addresses</span>
-      </div>
-      
-      <div class="form-group">
-        <input type="text" id="userIdInput" class="input-field" value="manager-review-001" placeholder="Enter External User ID...">
-        <button id="deriveBtn" class="btn">
-          <span>Derive 10 Multi-Chain Addresses</span>
-        </button>
-      </div>
-
-      <div id="loader" style="display:none; color:var(--accent); font-size:0.9rem; align-items:center; gap:0.5rem;">
-        <span>Deriving cryptographic addresses across 10 chains...</span>
-      </div>
-
-      <div id="tableContainer" class="table-container">
-        <table>
-          <thead>
-            <tr>
-              <th>Network</th>
-              <th>Asset</th>
-              <th>Derivation Path</th>
-              <th>Derived Deposit Address</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-          <tbody id="addressTableBody"></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Phase 2: Deposit Flow & Sweeping Engine -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">📥 Phase 2: On-Chain Deposit & Auto-Sweep Simulator</h2>
-        <span style="font-size:0.85rem; color:var(--text-muted);">Simulate incoming deposits, confirmation tracking, and auto-sweeping to Omnibus</span>
-      </div>
-
-      <div class="form-group">
-        <input type="text" id="depUserId" class="input-field" value="manager-review-001" placeholder="User ID" style="max-width:180px;">
-        <select id="depNetwork" class="input-field" style="max-width:140px; cursor:pointer;">
-          <option value="ETH">ETH (Ethereum)</option>
-          <option value="BSC">BSC (BNB Chain)</option>
-          <option value="POLYGON">POLYGON</option>
-          <option value="AVAX">AVAX (Avalanche)</option>
-          <option value="BTC">BTC (Bitcoin)</option>
-          <option value="SOL">SOL (Solana)</option>
-          <option value="TRX">TRX (Tron)</option>
-        </select>
-        <input type="text" id="depAmount" class="input-field" value="120.00" placeholder="Amount (e.g. 120.00)" style="max-width:160px;">
-        <button id="simulateDepositBtn" class="btn" style="background:linear-gradient(135deg, #10b981, #059669);">
-          <span>⚡ Simulate Deposit & Auto-Sweep</span>
-        </button>
-      </div>
-
-      <div id="depLoader" style="display:none; color:var(--success); font-size:0.9rem; align-items:center; gap:0.5rem;">
-        <span>Processing deposit confirmation lifecycle and evaluating sweep threshold...</span>
-      </div>
-
-      <!-- Deposit Flow Timeline Result -->
-      <div id="depositResultPanel" style="display:none; background:#0f172a; border:1px solid #1e293b; border-radius:10px; padding:1.25rem;">
-        <h3 style="font-size:0.95rem; color:#38bdf8; margin-bottom:0.75rem; display:flex; align-items:center; gap:0.5rem;">
-          <span>✅ Deposit Lifecycle & Sweep Successfully Processed</span>
-        </h3>
-        <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:1rem; font-size:0.85rem;">
-          <div><strong style="color:var(--text-muted);">TxHash:</strong> <div id="resTxHash" class="mono-address" style="font-size:0.78rem;"></div></div>
-          <div><strong style="color:var(--text-muted);">Deposit Vault:</strong> <div id="resAddress" class="mono-address" style="font-size:0.78rem;"></div></div>
-          <div><strong style="color:var(--text-muted);">Confirmations:</strong> <div id="resConfs" style="color:var(--success); font-weight:700;"></div></div>
-          <div><strong style="color:var(--text-muted);">Omnibus Sweep:</strong> <div id="resSweep" style="color:#06b6d4; font-weight:700;"></div></div>
-        </div>
-      </div>
-
-      <!-- Live Events Stream -->
-      <div style="margin-top:0.5rem;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
-          <h4 style="font-size:0.88rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em;">Live Event Bus & Webhook Dispatch Feed</h4>
-          <button id="refreshEventsBtn" class="copy-btn">🔄 Refresh Feed</button>
-        </div>
-        <div id="eventsList" style="display:flex; flex-direction:column; gap:0.5rem;">
-          <div style="color:var(--text-muted); font-size:0.82rem;">No recent events emitted yet. Click "Simulate Deposit" above to test.</div>
-        </div>
-      </div>
-    </div>
-
-    <!-- Phase 3: Withdrawal Pipeline & Balance Ledger -->
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">💸 Phase 3 — Withdrawal Pipeline &amp; Balance Ledger</h2>
-        <span style="font-size:0.78rem; background:#7c3aed22; color:#a78bfa; border:1px solid #7c3aed44; padding:0.25rem 0.75rem; border-radius:999px;">ATOMIC DEBIT + LEDGER</span>
-      </div>
-      <p style="font-size:0.88rem; color:var(--text-muted); margin-bottom:1.25rem;">Simulate a full withdrawal: Omnibus balance check → atomic SQL debit → sign &amp; broadcast → ledger append. Then query the user's live balance ledger.</p>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.25rem; margin-bottom:1.25rem;">
-        <div>
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">External User ID</label>
-          <input id="wdUserIdInput" type="text" value="manager-demo" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;" />
-        </div>
-        <div>
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">Gross Amount</label>
-          <input id="wdAmountInput" type="text" value="10" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;" />
-        </div>
-        <div>
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">Asset</label>
-          <select id="wdAssetSelect" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;">
-            <option value="ETH">ETH</option>
-            <option value="BNB">BNB</option>
-            <option value="POL">POL</option>
-            <option value="AVAX">AVAX</option>
-            <option value="BTC">BTC</option>
-            <option value="SOL">SOL</option>
-            <option value="TRX">TRX</option>
-            <option value="USDT_ERC20">USDT_ERC20</option>
-            <option value="USDT_BEP20">USDT_BSC (USDT_BEP20)</option>
-            <option value="USDT_POLYGON">USDT_POLYGON</option>
-            <option value="USDT_TRC20">USDT_TRX (USDT_TRC20)</option>
-            <option value="USDC_ERC20">USDC_ERC20</option>
-            <option value="USDC_BSC">USDC_BSC</option>
-            <option value="USDC_POLYGON">USDC_POLYGON</option>
-            <option value="ADA_BSC">ADA_BSC</option>
-            <option value="ALICE_BSC">ALICE_BSC</option>
-            <option value="APE_BSC">APE_BSC</option>
-            <option value="LINK_BSC">LINK_BSC</option>
-            <option value="SHIB_BSC">SHIB_BSC</option>
-          </select>
-        </div>
-        <div>
-          <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">Network</label>
-          <select id="wdNetworkSelect" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;">
-            <option value="ETH">ETH</option>
-            <option value="BSC">BSC</option>
-            <option value="POLYGON">POLYGON</option>
-            <option value="AVAX">AVAX</option>
-            <option value="BTC">BTC</option>
-            <option value="SOL">SOL</option>
-            <option value="TRX">TRX</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:flex; gap:0.75rem; margin-bottom:1.25rem; flex-wrap:wrap;">
-        <button id="submitWithdrawalBtn" class="btn">⚡ Submit Withdrawal</button>
-        <button id="checkBalanceBtn" class="btn btn-secondary">📊 Check Balance</button>
-        <span id="wdLoader" style="display:none; align-self:center; font-size:0.82rem; color:var(--text-muted);">⏳ Processing...</span>
-      </div>
-      <div id="wdResult" style="display:none;">
-        <h4 style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.75rem;">Withdrawal Result</h4>
-        <pre id="wdResultPre"></pre>
-      </div>
-      <div id="balanceResult" style="display:none; margin-top:1rem;">
-        <h4 style="font-size:0.85rem; color:var(--text-muted); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:0.75rem;">Balance Ledger</h4>
-        <pre id="balanceResultPre"></pre>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-header">
-        <h2 class="card-title">🔍 Live API Diagnostics & Health</h2>
-        <div style="display:flex; gap:0.5rem;">
-          <button id="pingHealthBtn" class="btn btn-secondary">Probe /health</button>
-        </div>
-      </div>
-      <p style="font-size:0.88rem; color:var(--text-muted);">Click "Probe /health" to ping the live server endpoint directly:</p>
-      <pre id="healthOutput">// Click "Probe /health" to view live JSON response...</pre>
-    </div>
-
-    <!-- Architecture & Flows -->
-    <div class="card">
-      <h2 class="card-title">📐 Custody Vault Architecture & Flow</h2>
-      <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:1.25rem; font-size:0.88rem; color:#cbd5e1; line-height:1.5;">
-        <div style="background:#0f172a; padding:1.25rem; border-radius:8px; border:1px solid #1e293b;">
-          <h3 style="color:var(--accent); font-size:0.95rem; margin-bottom:0.5rem;">1. Deposit Flow</h3>
-          <p>Users send crypto to personal deposit addresses derived above. Once balance exceeds $50 threshold, the automated sweep worker consolidates funds into the shared Omnibus Vault.</p>
-        </div>
-        <div style="background:#0f172a; padding:1.25rem; border-radius:8px; border:1px solid #1e293b;">
-          <h3 style="color:var(--accent); font-size:0.95rem; margin-bottom:0.5rem;">2. Atomic Withdrawals</h3>
-          <p>Withdrawals verify Omnibus liquidity and debit the internal ledger inside a single atomic SQL transaction before signing. If signing fails, an immediate rollback refund triggers.</p>
-        </div>
-        <div style="background:#0f172a; padding:1.25rem; border-radius:8px; border:1px solid #1e293b;">
-          <h3 style="color:var(--accent); font-size:0.95rem; margin-bottom:0.5rem;">3. Revenue Sweep</h3>
-          <p>Trading and withdrawal fees accumulate in the Omnibus. Scheduled batch jobs sweep pure platform revenue to the dedicated Revenue Vault in single, gas-efficient transactions.</p>
-        </div>
-      </div>
-    </div>
-
-    <!-- Endpoints Reference -->
-    <div class="card">
-      <h2 class="card-title">📡 Core API Endpoints</h2>
-      <div style="overflow-x:auto;">
-        <table>
-          <thead>
-            <tr>
-              <th>Method</th>
-              <th>Endpoint</th>
-              <th>Authentication</th>
-              <th>Description</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><span style="color:#10b981; font-weight:700;">GET</span></td>
-              <td class="mono-address"><a href="/health" target="_blank">/health</a></td>
-              <td>Public</td>
-              <td>Liveness & system status probe</td>
-            </tr>
-            <tr>
-              <td><span style="color:#3b82f6; font-weight:700;">POST</span></td>
-              <td class="mono-address">/api/v1/wallets</td>
-              <td>HMAC-SHA256 + API Key</td>
-              <td>Generates BIP44 deposit addresses for a user</td>
-            </tr>
-            <tr>
-              <td><span style="color:#10b981; font-weight:700;">GET</span></td>
-              <td class="mono-address">/api/v1/wallets/:userId</td>
-              <td>HMAC-SHA256 + API Key</td>
-              <td>Retrieves all active addresses for a user</td>
-            </tr>
-            <tr>
-              <td><span style="color:#3b82f6; font-weight:700;">POST</span></td>
-              <td class="mono-address">/api/v1/withdrawals</td>
-              <td>HMAC-SHA256 + API Key</td>
-              <td>Atomic balance debit & on-chain transfer</td>
-            </tr>
-            <tr>
-              <td><span style="color:#10b981; font-weight:700;">GET</span></td>
-              <td class="mono-address">/api/v1/admin/health</td>
-              <td>Admin Key + HMAC</td>
-              <td>Gas station balances & blockchain listener status</td>
-            </tr>
-            <tr>
-              <td><span style="color:#ef4444; font-weight:700;">POST</span></td>
-              <td class="mono-address">/api/v1/admin/emergency-pause</td>
-              <td>Admin Key + HMAC</td>
-              <td>Emergency circuit breaker: block all outgoing transactions</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- Phase 4: Admin Controls & Reconciliation Engine -->
-    <div class="card">
-      <div class="card-header">
-        <div class="card-icon">🔍</div>
-        <div>
-          <div class="card-title">Phase 4: Admin Controls & Reconciliation Engine</div>
-          <div class="card-subtitle">Ledger vs on-chain balance check, emergency circuit breaker, Postman API collection</div>
-        </div>
-      </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
-
-        <!-- Reconciliation -->
-        <div style="display:flex; flex-direction:column; gap:1rem;">
-          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
-            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">Reconciliation Engine</div>
-            <p style="font-size:0.88rem; color:#d1d5db; margin-bottom:1rem; line-height:1.5;">Compares internal ledger totals against on-chain Omnibus Vault balances for all 9 networks. Any mismatch triggers automatic emergency pause.</p>
-            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-              <button id="runReconciliationBtn" class="btn-primary" style="font-size:0.82rem; padding:0.5rem 1rem;">▶ Run Reconciliation</button>
-              <span id="reconLoader" style="display:none; color:#06b6d4; font-size:0.82rem; align-self:center;">⟳ Running...</span>
+    <div class="content">
+      <!-- ==================== TAB 1: OVERVIEW ==================== -->
+      <section id="tab-overview" class="tab-view active">
+        <div class="hero-banner">
+          <div class="hero-left">
+            <div class="hero-logo-wrap">
+              <img src="/assets/africa-crypto-wordmark.jpg" alt="AfricaCrypto" />
+            </div>
+            <div>
+              <div class="hero-title">Institutional Self-Custody Vault Command Center</div>
+              <div class="hero-desc">Real-time omnibus treasury, gas station monitors, user HD wallets, and automated Fireblocks-compatible webhooks.</div>
             </div>
           </div>
-          <div id="reconciliationResult" style="display:none; background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1rem;">
-            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.5rem;">RECONCILIATION REPORT</div>
-            <pre id="reconciliationPre" style="font-family:var(--font-mono); font-size:0.78rem; color:#10b981; white-space:pre-wrap; word-break:break-word; max-height:300px; overflow-y:auto;"></pre>
+          <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+            <button id="refreshChainBtn" type="button" class="btn btn-primary btn-sm">Query Live On-Chain Balances</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="switchTab('treasury')">Emergency Controls</button>
           </div>
         </div>
 
-        <!-- Emergency Pause + API Info -->
-        <div style="display:flex; flex-direction:column; gap:1rem;">
-          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
-            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">Emergency Circuit Breaker</div>
-            <p style="font-size:0.88rem; color:#d1d5db; margin-bottom:1rem; line-height:1.5;">Instantly halt all outgoing transactions. Use during security incidents. All withdrawal attempts return 503 until resumed.</p>
-            <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
-              <button id="pauseBtn" style="background:#ef4444; color:#fff; border:none; border-radius:6px; padding:0.5rem 1rem; font-size:0.82rem; cursor:pointer; font-weight:600;">⛔ Activate Pause</button>
-              <button id="resumeBtn" style="background:#10b981; color:#fff; border:none; border-radius:6px; padding:0.5rem 1rem; font-size:0.82rem; cursor:pointer; font-weight:600;">✅ Resume</button>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Registered Vault Users</div>
+            <div id="kpiUsers" class="kpi-val">—</div>
+            <div id="kpiWalletsSub" class="kpi-sub">Loading derived wallets...</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Deposits &amp; Auto-Sweeps</div>
+            <div id="kpiDeposits" class="kpi-val">—</div>
+            <div id="kpiSweepsSub" class="kpi-sub">Loading sweep activity...</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Omnibus Withdrawals</div>
+            <div id="kpiWithdrawals" class="kpi-val">—</div>
+            <div id="kpiWithdrawalsSub" class="kpi-sub">Loading payout status...</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Network Coverage</div>
+            <div id="kpiCoverage" class="kpi-val">22 / 10</div>
+            <div class="kpi-sub">22 Active Currencies across 10 Chains</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Omnibus Vault &amp; Gas Station Matrix (10 Mainnets)</div>
+              <div class="card-sub">Central cold/warm liquidity reserves (OMNIBUS_SYSTEM) &amp; sweep gas tanks</div>
             </div>
-            <div id="pauseStatus" style="margin-top:0.75rem; font-size:0.82rem; font-family:var(--font-mono); color:#94a3b8;"></div>
+            <span id="onchainUpdatedBadge" class="pill pill-info">Click "Query Live On-Chain Balances" to fetch RPC balances</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Network</th>
+                  <th>Omnibus Reserve Address</th>
+                  <th>Omnibus On-Chain</th>
+                  <th>Gas Station Address</th>
+                  <th>Gas Balance</th>
+                  <th>Confs</th>
+                  <th>Supported Assets</th>
+                </tr>
+              </thead>
+              <tbody id="networkMatrixBody">
+                <tr><td colspan="7" style="color:var(--muted); text-align:center;">Loading network matrix...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Outgoing Withdrawal Gatekeeper</div>
+                <div class="card-sub">Instant kill-switch stored in RDS <code>cv_config</code></div>
+              </div>
+              <span id="pauseStatePill" class="pill pill-ok">Checking...</span>
+            </div>
+            <p id="pauseAuditText" style="font-size:0.81rem; color:var(--muted); margin-bottom:0.9rem;">Loading current policy state...</p>
+            <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+              <button id="quickPauseBtn" type="button" class="btn btn-danger btn-sm">Emergency Pause Withdrawals</button>
+              <button id="quickResumeBtn" type="button" class="btn btn-primary btn-sm">Resume Normal Operations</button>
+            </div>
           </div>
 
-          <div style="background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
-            <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.6rem; text-transform:uppercase; letter-spacing:0.05em;">API Integration Details</div>
-            <div style="font-size:0.82rem; color:#d1d5db; line-height:1.7;">
-              <div>📦 <strong>Postman Collection</strong> — ready to import</div>
-              <div style="font-family:var(--font-mono); font-size:0.75rem; color:#06b6d4; margin:0.3rem 0 0.6rem 1.2rem;">postman/AfricaCrypto_CustodyVault.postman_collection.json</div>
-              <div>🔑 <strong>Test API Key:</strong></div>
-              <div style="font-family:var(--font-mono); font-size:0.75rem; color:#10b981; margin:0.2rem 0 0.6rem 1.2rem;">test-api-key-12345</div>
-              <div>🔐 <strong>Signing:</strong> HMAC-SHA256</div>
-              <div style="font-family:var(--font-mono); font-size:0.72rem; color:#9ca3af; margin:0.2rem 0 0 1.2rem;">{timestamp}.{METHOD}.{path}.{body}</div>
-              <div style="margin-top:0.6rem;">💱 <strong>USDT on BSC asset name:</strong> <span style="font-family:var(--font-mono); color:#f59e0b;">USDT_BEP20</span></div>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Exchange Policy Snapshot</div>
+                <div class="card-sub">Verified settings coordinating with AfricaCrypto .NET backend</div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.7rem; font-size:0.82rem;">
+              <div style="background:#090e1a; padding:0.75rem; border-radius:10px; border:1px solid var(--border);">
+                <div style="color:var(--dim); font-size:0.72rem;">Auto-Sweep Threshold</div>
+                <div id="cfgSweepThreshold" style="font-weight:800; font-size:1.05rem; margin-top:3px;">$50 USD</div>
+              </div>
+              <div style="background:#090e1a; padding:0.75rem; border-radius:10px; border:1px solid var(--border);">
+                <div style="color:var(--dim); font-size:0.72rem;">Vault Withdrawal Fees</div>
+                <div id="cfgFeeMode" style="font-weight:800; font-size:1.05rem; margin-top:3px; color:#34d399;">0 (Handled by .NET)</div>
+              </div>
+              <div style="background:#090e1a; padding:0.75rem; border-radius:10px; border:1px solid var(--border);">
+                <div style="color:var(--dim); font-size:0.72rem;">Reconciliation Schedule</div>
+                <div id="cfgReconCron" class="mono" style="font-weight:700; margin-top:4px;">0 */6 * * *</div>
+              </div>
+              <div style="background:#090e1a; padding:0.75rem; border-radius:10px; border:1px solid var(--border);">
+                <div style="color:var(--dim); font-size:0.72rem;">Large Tx Alert</div>
+                <div id="cfgAlertUsd" style="font-weight:800; font-size:1.05rem; margin-top:3px;">$10,000 USD</div>
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- API Endpoint Reference -->
-      <div style="margin-top:1.5rem; background:#0a0f1d; border:1px solid #1e293b; border-radius:8px; padding:1.2rem;">
-        <div style="font-size:0.78rem; color:#9ca3af; margin-bottom:0.8rem; text-transform:uppercase; letter-spacing:0.05em;">All Authenticated Endpoints</div>
-        <div style="overflow-x:auto;">
-          <table style="width:100%; border-collapse:collapse; font-size:0.82rem;">
-            <thead>
-              <tr style="border-bottom:1px solid #1f2937;">
-                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600; white-space:nowrap;">Method</th>
-                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Endpoint</th>
-                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Auth</th>
-                <th style="text-align:left; padding:0.5rem 0.75rem; color:#6b7280; font-weight:600;">Description</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#3b82f6; font-weight:700; font-family:var(--font-mono);">POST</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/wallets</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Derive BIP44 deposit addresses (9 networks)</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/wallets/:userId</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Get all wallet addresses for a user</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#3b82f6; font-weight:700; font-family:var(--font-mono);">POST</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/withdrawals</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Atomic debit → HSM sign → broadcast → webhook</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/withdrawals/:id</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Get withdrawal status (PENDING/PROCESSING/COMPLETED/FAILED)</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/balance/:userId</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Current balance per asset/network from ledger</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/balance/:userId/ledger</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">HMAC + API Key</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Full append-only audit trail (all ledger events)</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/health</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Gas station balances + blockchain listener status</td>
-              </tr>
-              <tr style="border-bottom:1px solid #111827;">
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#10b981; font-weight:700; font-family:var(--font-mono);">GET</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/reconciliation</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Ledger vs on-chain balance reconciliation report</td>
-              </tr>
-              <tr>
-                <td style="padding:0.5rem 0.75rem;"><span style="color:#ef4444; font-weight:700; font-family:var(--font-mono);">POST</span></td>
-                <td style="padding:0.5rem 0.75rem; font-family:var(--font-mono); font-size:0.78rem; color:#06b6d4;">/api/v1/admin/emergency-pause</td>
-                <td style="padding:0.5rem 0.75rem; color:#9ca3af; font-size:0.78rem;">Admin HMAC</td>
-                <td style="padding:0.5rem 0.75rem; color:#d1d5db;">Emergency circuit breaker — block all outgoing transactions</td>
-              </tr>
-            </tbody>
-          </table>
+      <!-- ==================== TAB 2: VAULTS & USERS ==================== -->
+      <section id="tab-vaults" class="tab-view">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Registered Custody Users &amp; HD Wallets</div>
+              <div class="card-sub">Search real users created via <code>POST /api/v1/wallets</code> or inspect any user ID</div>
+            </div>
+            <div class="form-row" style="max-width:440px; width:100%;">
+              <div class="form-group" style="min-width:200px;">
+                <input id="userSearchInput" class="input" type="text" placeholder="Search externalUserId (e.g. OMNIBUS_SYSTEM, user-africa-888)" />
+              </div>
+              <button id="userSearchBtn" type="button" class="btn btn-primary">Search</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>External User ID</th>
+                  <th>Derivation Index</th>
+                  <th>Active Chain Wallets</th>
+                  <th>Created At</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="usersTableBody">
+                <tr><td colspan="5" style="color:var(--muted); text-align:center;">Loading users...</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
-    </div>
 
-    <!-- Footer -->
-    <footer>
-      <div>AfricaCrypto Custody Vault • Built for High Security & Reliability</div>
-      <div>Designed with Node.js 20, TypeScript, MS SQL Server & BIP32/44</div>
-    </footer>
-  </div>
+        <div id="userDetailCard" class="card" style="display:none;">
+          <div class="card-head">
+            <div>
+              <div id="userDetailTitle" class="card-title">User Vault Inspector</div>
+              <div class="card-sub">Derived multi-chain deposit addresses &amp; manual sweep trigger</div>
+            </div>
+            <button id="closeUserDetailBtn" type="button" class="btn btn-secondary btn-sm">Close Inspector</button>
+          </div>
+          <div class="table-wrap" style="margin-bottom:1rem;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Network</th>
+                  <th>Deposit Address</th>
+                  <th>BIP44 Path</th>
+                  <th>Manual Sweep</th>
+                </tr>
+              </thead>
+              <tbody id="userWalletsDetailBody"></tbody>
+            </table>
+          </div>
+          <div class="card-title" style="font-size:0.9rem;">Ledger Balances &amp; Recent User Withdrawals</div>
+          <pre id="userBalancesPre" class="console"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: TRANSACTIONS ==================== -->
+      <section id="tab-transactions" class="tab-view">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Live Custody Transaction Ledger</div>
+              <div class="card-sub">On-chain deposits, omnibus payouts, and auto-sweeps recorded in RDS</div>
+            </div>
+            <button id="refreshTxBtn" type="button" class="btn btn-secondary btn-sm">Refresh Ledger</button>
+          </div>
+
+          <div class="subtabs">
+            <button class="subtab active" data-tx-pane="deposits">Deposits (<span id="txDepCount">0</span>)</button>
+            <button class="subtab" data-tx-pane="withdrawals">Withdrawals (<span id="txWdCount">0</span>)</button>
+            <button class="subtab" data-tx-pane="sweeps">Omnibus Sweeps (<span id="txSwCount">0</span>)</button>
+          </div>
+
+          <div id="txPaneDeposits" class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>User</th><th>Network / Asset</th><th>Amount</th><th>Confs</th><th>Status</th><th>Tx Hash</th><th>Detected</th></tr>
+              </thead>
+              <tbody id="txDepositsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="txPaneWithdrawals" class="table-wrap" style="display:none;">
+            <table>
+              <thead>
+                <tr><th>User</th><th>Network / Asset</th><th>Gross / Net</th><th>Destination</th><th>Status</th><th>Tx Hash</th><th>Created</th></tr>
+              </thead>
+              <tbody id="txWithdrawalsBody"></tbody>
+            </table>
+          </div>
+
+          <div id="txPaneSweeps" class="table-wrap" style="display:none;">
+            <table>
+              <thead>
+                <tr><th>Network / Asset</th><th>Amount</th><th>From Address</th><th>To Omnibus</th><th>Status</th><th>Tx Hash</th><th>Created</th></tr>
+              </thead>
+              <tbody id="txSweepsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: TREASURY & CONTROLS ==================== -->
+      <section id="tab-treasury" class="tab-view">
+        <div class="split-grid">
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Emergency Circuit Breaker</div>
+                <div class="card-sub">Halt or resume ALL user and omnibus withdrawals immediately</div>
+              </div>
+              <span id="treasuryPausePill" class="pill pill-ok">Checking...</span>
+            </div>
+            <div class="form-group" style="margin-bottom:0.85rem;">
+              <label class="form-label" for="pauseReasonInput">Audit Reason (stored in RDS)</label>
+              <input id="pauseReasonInput" class="input" type="text" placeholder="e.g. Scheduled maintenance or security check" />
+            </div>
+            <div style="display:flex; gap:0.65rem; flex-wrap:wrap;">
+              <button id="pauseBtn" type="button" class="btn btn-danger">Pause All Outgoing Transfers</button>
+              <button id="resumeBtn" type="button" class="btn btn-primary">Resume Outgoing Transfers</button>
+            </div>
+            <div id="pauseStatus" class="mono" style="margin-top:0.8rem; color:var(--muted);"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <div class="card-title">Omnibus Reserve Payout</div>
+                <div class="card-sub">Broadcast an institutional withdrawal directly from Omnibus Vault</div>
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:0.75rem;">
+              <div class="form-group">
+                <label class="form-label" for="omniAssetSelect">Asset</label>
+                <select id="omniAssetSelect"></select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="omniNetworkInput">Matched Network</label>
+                <input id="omniNetworkInput" class="input" type="text" readonly />
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:0.85rem;">
+              <div class="form-group" style="flex:2;">
+                <label class="form-label" for="omniDestInput">Destination Address</label>
+                <input id="omniDestInput" class="input mono" type="text" placeholder="Destination wallet address" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="omniAmountInput">Amount</label>
+                <input id="omniAmountInput" class="input" type="text" placeholder="0.00" />
+              </div>
+            </div>
+            <button id="omniWithdrawBtn" type="button" class="btn btn-primary">Send From Omnibus Vault</button>
+            <pre id="omniResultPre" class="console" style="display:none;"></pre>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">10-Network Ledger vs On-Chain Reconciliation</div>
+              <div class="card-sub">Verifies internal user ledger liability against real Omnibus on-chain balances</div>
+            </div>
+            <button id="runReconciliationBtn" type="button" class="btn btn-primary btn-sm">Run Live Reconciliation Now</button>
+          </div>
+          <div id="reconciliationTableWrap" class="table-wrap" style="display:none;">
+            <table>
+              <thead>
+                <tr><th>Network</th><th>Asset</th><th>Internal Ledger</th><th>On-Chain Omnibus</th><th>Discrepancy</th><th>Status</th></tr>
+              </thead>
+              <tbody id="reconciliationBody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Configured Withdrawal Fees (RDS <code>cv_config</code>)</div>
+              <div class="card-sub">Set to 0 when AfricaCrypto .NET backend handles user withdrawal fees</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Config Key</th><th>Value</th><th>Description</th></tr></thead>
+              <tbody id="feesConfigBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: ASSETS & SANDBOX ==================== -->
+      <section id="tab-assets" class="tab-view">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Phase 1 Active Currencies (22 Assets / 10 Chains)</div>
+              <div class="card-sub">Verified mainnet token contracts, decimal precision, and Fireblocks-compatible asset IDs</div>
+            </div>
+            <span class="pill pill-ok">Phase 1 Live</span>
+          </div>
+          <div class="table-wrap" style="margin-bottom:1rem;">
+            <table>
+              <thead><tr><th>Asset ID</th><th>Network</th><th>Type</th><th>Decimals</th><th>Mainnet Contract Address</th></tr></thead>
+              <tbody id="assetsCatalogBody"></tbody>
+            </table>
+          </div>
+          <div style="background:#090e1a; border:1px solid var(--border); border-radius:10px; padding:0.9rem 1rem; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+            <div>
+              <div style="font-size:0.84rem; font-weight:700;">Phase 2 Roadmap Chains (Deferred)</div>
+              <div style="font-size:0.78rem; color:var(--muted);">ATOM (Cosmos), DASH, HBAR (Hedera), NEO, SUI, XLM (Stellar)</div>
+            </div>
+            <span class="pill pill-warn">Scheduled for Phase 2</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Developer Diagnostics &amp; API Sandbox</div>
+              <div class="card-sub">Safe internal probes (use dedicated test user IDs—avoid mutating production ledger)</div>
+            </div>
+            <button id="pingHealthBtn" type="button" class="btn btn-secondary btn-sm">Probe /health</button>
+          </div>
+
+          <div class="form-row" style="margin-bottom:1rem;">
+            <div class="form-group">
+              <label class="form-label" for="sbUserId">Test External User ID</label>
+              <input id="sbUserId" class="input" type="text" value="manager-review-001" />
+            </div>
+            <button id="sbDeriveBtn" type="button" class="btn btn-primary">Derive / Fetch 10 Addresses</button>
+            <button id="sbBalanceBtn" type="button" class="btn btn-secondary">Check Ledger Balance</button>
+            <button id="sbEventsBtn" type="button" class="btn btn-secondary">Recent Webhook Events</button>
+          </div>
+          <pre id="sandboxOutputPre" class="console">// Ready — run a sandbox probe above to inspect live JSON response...</pre>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="toastBox" class="toast-box"></div>
 
   <script>
-    const deriveBtn = document.getElementById('deriveBtn');
-    const userIdInput = document.getElementById('userIdInput');
-    const tableContainer = document.getElementById('tableContainer');
-    const addressTableBody = document.getElementById('addressTableBody');
-    const loader = document.getElementById('loader');
-    const pingHealthBtn = document.getElementById('pingHealthBtn');
-    const healthOutput = document.getElementById('healthOutput');
+    var cachedOverview = null;
+    var cachedCatalog = [];
 
-    deriveBtn.addEventListener('click', async () => {
-      const extUserId = userIdInput.value.trim() || 'manager-demo';
-      loader.style.display = 'flex';
-      deriveBtn.disabled = true;
-
-      try {
-        const res = await fetch('/demo/derive', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ externalUserId: extUserId })
-        });
-        const json = await res.json();
-        
-        addressTableBody.innerHTML = '';
-        if (json.success && json.data) {
-          json.data.forEach(item => {
-            const tr = document.createElement('tr');
-            tr.innerHTML = \`
-              <td><span class="badge-chain">\${item.network}</span></td>
-              <td style="font-weight:600;">\${item.network}</td>
-              <td style="font-family:var(--font-mono); color:var(--text-muted); font-size:0.8rem;">\${item.derivationPath}</td>
-              <td class="mono-address">\${item.address}</td>
-              <td><button class="copy-btn" onclick="navigator.clipboard.writeText('\${item.address}'); alert('Address copied to clipboard!');">📋 Copy</button></td>
-            \`;
-            addressTableBody.appendChild(tr);
-          });
-          tableContainer.style.display = 'block';
-        } else {
-          alert('Error deriving addresses: ' + (json.error || 'Unknown error'));
-        }
-      } catch (err) {
-        alert('Fetch error: ' + err.message);
-      } finally {
-        loader.style.display = 'none';
-        deriveBtn.disabled = false;
-      }
-    });
-
-    pingHealthBtn.addEventListener('click', async () => {
-      healthOutput.textContent = 'Probing /health endpoint...';
-      try {
-        const res = await fetch('/health');
-        const json = await res.json();
-        healthOutput.textContent = JSON.stringify(json, null, 2);
-      } catch (err) {
-        healthOutput.textContent = 'Error: ' + err.message;
-      }
-    });
-
-    const simulateDepositBtn = document.getElementById('simulateDepositBtn');
-    const depUserId = document.getElementById('depUserId');
-    const depNetwork = document.getElementById('depNetwork');
-    const depAmount = document.getElementById('depAmount');
-    const depLoader = document.getElementById('depLoader');
-    const depositResultPanel = document.getElementById('depositResultPanel');
-    const resTxHash = document.getElementById('resTxHash');
-    const resAddress = document.getElementById('resAddress');
-    const resConfs = document.getElementById('resConfs');
-    const resSweep = document.getElementById('resSweep');
-    const eventsList = document.getElementById('eventsList');
-    const refreshEventsBtn = document.getElementById('refreshEventsBtn');
-
-    async function loadEvents() {
-      try {
-        const res = await fetch('/demo/events');
-        const json = await res.json();
-        if (json.events && json.events.length > 0) {
-          eventsList.innerHTML = '';
-          json.events.slice(0, 5).forEach(ev => {
-            const div = document.createElement('div');
-            div.style.background = '#0a0f1d';
-            div.style.border = '1px solid #1e293b';
-            div.style.borderRadius = '6px';
-            div.style.padding = '0.6rem 0.9rem';
-            div.style.fontSize = '0.82rem';
-            div.style.display = 'flex';
-            div.style.justifyContent = 'space-between';
-            div.style.alignItems = 'center';
-            div.style.flexWrap = 'wrap';
-            div.style.gap = '0.5rem';
-            div.innerHTML = \`
-              <div>
-                <span style="background:rgba(6, 182, 212, 0.15); color:#06b6d4; padding:0.15rem 0.4rem; border-radius:4px; font-weight:700; font-size:0.75rem;">\${ev.eventType}</span>
-                <span style="color:#94a3b8; font-family:var(--font-mono); margin-left:0.5rem;">\${ev.eventId.slice(0, 8)}...</span>
-              </div>
-              <div style="color:#64748b; font-size:0.75rem;">\${new Date(ev.timestamp).toLocaleTimeString()}</div>
-              <div style="font-family:var(--font-mono); color:#10b981; font-size:0.75rem;">\${ev.signature ? ev.signature.slice(0, 18) + '...' : ''}</div>
-            \`;
-            eventsList.appendChild(div);
-          });
-        }
-      } catch (e) {
-        console.error(e);
-      }
+    function esc(val) {
+      return String(val == null ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
-    refreshEventsBtn.addEventListener('click', loadEvents);
+    function shortHash(h) {
+      if (!h) return '—';
+      var s = String(h);
+      if (s.length <= 18) return s;
+      return s.slice(0, 10) + '...' + s.slice(-8);
+    }
 
-    simulateDepositBtn.addEventListener('click', async () => {
-      depLoader.style.display = 'flex';
-      simulateDepositBtn.disabled = true;
-      try {
-        const res = await fetch('/demo/deposit', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            externalUserId: depUserId.value.trim() || 'manager-review-001',
-            network: depNetwork.value,
-            amount: depAmount.value.trim() || '120.00'
-          })
-        });
-        const json = await res.json();
-        if (json.success && json.data) {
-          depositResultPanel.style.display = 'block';
-          resTxHash.textContent = json.data.deposit ? json.data.deposit.txHash : 'N/A';
-          resAddress.textContent = json.data.walletAddress || 'N/A';
-          resConfs.textContent = \`\${json.data.requiredConfirmations}/\${json.data.requiredConfirmations} (COMPLETED)\`;
-          resSweep.textContent = json.data.sweeps && json.data.sweeps.length > 0 ? 'Swept to Omnibus Vault' : 'Threshold Evaluated';
-          loadEvents();
-        } else {
-          alert('Error: ' + (json.error || 'Failed to simulate deposit'));
-        }
-      } catch (err) {
-        alert('Network error: ' + err.message);
-      } finally {
-        depLoader.style.display = 'none';
-        simulateDepositBtn.disabled = false;
-      }
-    });
+    function fmtDate(d) {
+      if (!d) return '—';
+      try { return new Date(d).toISOString().replace('T', ' ').slice(0, 19) + 'Z'; } catch (e) { return String(d); }
+    }
 
-    // Phase 3 — Withdrawal & Balance handlers
-    const submitWithdrawalBtn = document.getElementById('submitWithdrawalBtn');
-    const checkBalanceBtn = document.getElementById('checkBalanceBtn');
-    const wdLoader = document.getElementById('wdLoader');
-    const wdResult = document.getElementById('wdResult');
-    const wdResultPre = document.getElementById('wdResultPre');
-    const balanceResult = document.getElementById('balanceResult');
-    const balanceResultPre = document.getElementById('balanceResultPre');
+    function toast(msg, isErr) {
+      var box = document.getElementById('toastBox');
+      var el = document.createElement('div');
+      el.className = 'toast' + (isErr ? ' err' : '');
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(function() { if (el.parentNode) el.parentNode.removeChild(el); }, 3400);
+    }
 
-    submitWithdrawalBtn.addEventListener('click', async () => {
-      const extId = (document.getElementById('wdUserIdInput')).value.trim() || 'manager-demo';
-      const asset = (document.getElementById('wdAssetSelect')).value;
-      const network = (document.getElementById('wdNetworkSelect')).value;
-      const grossAmount = (document.getElementById('wdAmountInput')).value.trim() || '10';
-      wdLoader.style.display = 'inline';
-      submitWithdrawalBtn.disabled = true;
-      wdResult.style.display = 'none';
-      try {
-        const resp = await fetch('/demo/withdrawal', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ externalUserId: extId, asset, network, grossAmount }),
-        });
-        const json = await resp.json();
-        wdResult.style.display = 'block';
-        wdResultPre.textContent = JSON.stringify(json.data ?? json, null, 2);
-        if (!json.success) wdResultPre.style.color = '#ef4444';
-        else wdResultPre.style.color = '';
-      } catch (err) {
-        wdResult.style.display = 'block';
-        wdResultPre.style.color = '#ef4444';
-        wdResultPre.textContent = 'Network error: ' + err.message;
-      } finally {
-        wdLoader.style.display = 'none';
-        submitWithdrawalBtn.disabled = false;
-      }
-    });
-
-    checkBalanceBtn.addEventListener('click', async () => {
-      const extId = (document.getElementById('wdUserIdInput')).value.trim() || 'manager-demo';
-      wdLoader.style.display = 'inline';
-      checkBalanceBtn.disabled = true;
-      balanceResult.style.display = 'none';
-      try {
-        const resp = await fetch('/demo/balance?externalUserId=' + encodeURIComponent(extId));
-        const json = await resp.json();
-        balanceResult.style.display = 'block';
-        balanceResultPre.textContent = JSON.stringify(json.data ?? json, null, 2);
-      } catch (err) {
-        balanceResult.style.display = 'block';
-        balanceResultPre.textContent = 'Network error: ' + err.message;
-      } finally {
-        wdLoader.style.display = 'none';
-        checkBalanceBtn.disabled = false;
-      }
-    });
-
-    // Auto trigger on initial load for preview
-    deriveBtn.click();
-
-    // ── Phase 4: Reconciliation & Emergency Pause handlers ──────────────────
-    const runReconciliationBtn = document.getElementById('runReconciliationBtn');
-    const reconLoader          = document.getElementById('reconLoader');
-    const reconciliationResult = document.getElementById('reconciliationResult');
-    const reconciliationPre    = document.getElementById('reconciliationPre');
-    const pauseBtn             = document.getElementById('pauseBtn');
-    const resumeBtn            = document.getElementById('resumeBtn');
-    const pauseStatus          = document.getElementById('pauseStatus');
-
-    runReconciliationBtn.addEventListener('click', async () => {
-      reconLoader.style.display = 'inline';
-      runReconciliationBtn.disabled = true;
-      reconciliationResult.style.display = 'none';
-      try {
-        const resp = await fetch('/demo/reconciliation');
-        const json = await resp.json();
-        reconciliationResult.style.display = 'block';
-        if (json.success && Array.isArray(json.data)) {
-          const rows = json.data.map(r => {
-            const icon = r.status === 'OK' ? '✅' : '⚠️ MISMATCH';
-            return \`[\${icon}] \${r.network}/\${r.asset}\\n  Internal: \${r.internalLedgerTotal}\\n  On-chain: \${r.onChainOmnibusBalance}\\n  Delta:    \${r.discrepancy}\\n  At:       \${r.runAt}\`;
-          });
-          reconciliationPre.style.color = json.data.some(r => r.status === 'MISMATCH') ? '#ef4444' : '#10b981';
-          reconciliationPre.textContent = rows.length > 0 ? rows.join('\\n\\n') : 'No networks registered in demo mode.';
-        } else {
-          reconciliationPre.style.color = '#ef4444';
-          reconciliationPre.textContent = JSON.stringify(json, null, 2);
-        }
-      } catch (err) {
-        reconciliationResult.style.display = 'block';
-        reconciliationPre.style.color = '#ef4444';
-        reconciliationPre.textContent = 'Error: ' + err.message;
-      } finally {
-        reconLoader.style.display = 'none';
-        runReconciliationBtn.disabled = false;
-      }
-    });
-
-    pauseBtn.addEventListener('click', async () => {
-      pauseStatus.textContent = 'Activating emergency pause...';
-      try {
-        const resp = await fetch('/admin-portal/emergency-pause', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paused: true, reason: 'Manual pause from admin dashboard' })
-        });
-        const json = await resp.json();
-        pauseStatus.style.color = '#ef4444';
-        pauseStatus.textContent = json.success ? '⛔ PAUSED — All outgoing transactions blocked' : ('Error: ' + (json.error || 'Failed'));
-      } catch (err) {
-        pauseStatus.style.color = '#ef4444';
-        pauseStatus.textContent = 'Error: ' + err.message;
-      }
-    });
-
-    resumeBtn.addEventListener('click', async () => {
-      pauseStatus.textContent = 'Resuming operations...';
-      try {
-        const resp = await fetch('/admin-portal/emergency-pause', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ paused: false, reason: 'Manual resume from admin dashboard' })
-        });
-        const json = await resp.json();
-        pauseStatus.style.color = '#10b981';
-        pauseStatus.textContent = json.success ? '✅ RESUMED — Normal operations active' : ('Error: ' + (json.error || 'Failed'));
-      } catch (err) {
-        pauseStatus.style.color = '#10b981';
-        pauseStatus.textContent = 'Error: ' + err.message;
-      }
-    });
-
-    const logoutBtn = document.getElementById('logoutBtn');
-    if (logoutBtn) {
-      logoutBtn.addEventListener('click', async () => {
-        await fetch('/admin/logout', { method: 'POST' });
-        window.location.href = '/';
+    function copyText(text) {
+      if (!text) return;
+      navigator.clipboard.writeText(text).then(function() {
+        toast('Copied: ' + shortHash(text));
+      }).catch(function() {
+        toast('Copy failed', true);
       });
     }
+
+    function explorerUrl(network, txHash) {
+      if (!txHash || String(txHash).indexOf('0xdep_') === 0) return null;
+      var map = {
+        ETH: 'https://etherscan.io/tx/',
+        BSC: 'https://bscscan.com/tx/',
+        POLYGON: 'https://polygonscan.com/tx/',
+        AVAX: 'https://snowtrace.io/tx/',
+        BTC: 'https://mempool.space/tx/',
+        LTC: 'https://blockchair.com/litecoin/transaction/',
+        DOGE: 'https://blockchair.com/dogecoin/transaction/',
+        TRX: 'https://tronscan.org/#/transaction/',
+        SOL: 'https://solscan.io/tx/',
+        XRP: 'https://xrpscan.com/tx/'
+      };
+      return map[network] ? map[network] + encodeURIComponent(txHash) : null;
+    }
+
+    function statusBadgeHtml(status) {
+      var st = String(status || '').toUpperCase();
+      var cls = 'pill-info';
+      if (st === 'COMPLETED' || st === 'OK' || st === 'ACTIVE') cls = 'pill-ok';
+      else if (st === 'FAILED' || st === 'MISMATCH' || st === 'CANCELLED') cls = 'pill-danger';
+      else if (st === 'CONFIRMING' || st === 'BROADCASTING' || st === 'UNCONFIRMED') cls = 'pill-warn';
+      return '<span class="pill ' + cls + '">' + esc(st) + '</span>';
+    }
+
+    function switchTab(tabName) {
+      var titles = {
+        overview: 'Custody Overview & Omnibus Reserves',
+        vaults: 'Vault Users & HD Deposit Wallets',
+        transactions: 'Live Custody Transaction Ledger',
+        treasury: 'Treasury, Omnibus Payout & Circuit Breaker',
+        assets: 'Phase 1 Asset Directory & Developer Sandbox'
+      };
+      document.getElementById('topbarTitle').textContent = titles[tabName] || 'Custody Admin';
+      var btns = document.querySelectorAll('.nav-btn');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('active', btns[i].getAttribute('data-tab') === tabName);
+      }
+      var panes = document.querySelectorAll('.tab-view');
+      for (var j = 0; j < panes.length; j++) {
+        panes[j].classList.toggle('active', panes[j].id === 'tab-' + tabName);
+      }
+      document.getElementById('sidebar').classList.remove('open');
+      if (tabName === 'vaults') loadUsers();
+      if (tabName === 'transactions') loadTransactions();
+    }
+
+    async function apiJson(url, opts) {
+      var res = await fetch(url, opts);
+      if (res.status === 401) {
+        window.location.href = '/';
+        throw new Error('Session expired');
+      }
+      var data = await res.json();
+      if (!res.ok || data.success === false) {
+        throw new Error(data.error || ('Request failed (' + res.status + ')'));
+      }
+      return data;
+    }
+
+    function renderOverview(data, catalog) {
+      cachedOverview = data;
+      cachedCatalog = catalog || [];
+      var s = data.stats;
+      var sec = data.security;
+
+      document.getElementById('kpiUsers').textContent = String(s.totalUsers);
+      document.getElementById('kpiWalletsSub').textContent = s.totalWallets + ' active chain wallets derived';
+      document.getElementById('kpiDeposits').textContent = String(s.completedDeposits) + ' / ' + String(s.totalDeposits);
+      document.getElementById('kpiSweepsSub').textContent = s.totalSweeps + ' sweeps to Omnibus • ' + s.activeApiKeys + ' API keys';
+      document.getElementById('kpiWithdrawals').textContent = String(s.completedWithdrawals) + ' / ' + String(s.totalWithdrawals);
+      document.getElementById('kpiWithdrawalsSub').textContent = s.failedWithdrawals + ' failed withdrawals';
+      document.getElementById('kpiCoverage').textContent = s.supportedAssets + ' / ' + s.supportedNetworks;
+
+      var paused = Boolean(sec.emergencyPause);
+      var gBadge = document.getElementById('globalSecurityBadge');
+      var pPill = document.getElementById('pauseStatePill');
+      var tPill = document.getElementById('treasuryPausePill');
+      if (paused) {
+        gBadge.className = 'pill pill-danger';
+        gBadge.innerHTML = '<span class="dot"></span> EMERGENCY PAUSED';
+        pPill.className = 'pill pill-danger'; pPill.textContent = 'PAUSED (503)';
+        tPill.className = 'pill pill-danger'; tPill.textContent = 'PAUSED (503)';
+      } else {
+        gBadge.className = 'pill pill-ok';
+        gBadge.innerHTML = '<span class="dot"></span> Vault Operational';
+        pPill.className = 'pill pill-ok'; pPill.textContent = 'ACTIVE (NORMAL)';
+        tPill.className = 'pill pill-ok'; tPill.textContent = 'ACTIVE (NORMAL)';
+      }
+
+      document.getElementById('pauseAuditText').textContent =
+        'Last note: ' + (sec.pauseReason || 'Operational') +
+        (sec.pauseUpdatedBy ? (' • Updated by ' + sec.pauseUpdatedBy) : '') +
+        (sec.pauseUpdatedAt ? (' at ' + fmtDate(sec.pauseUpdatedAt)) : '');
+
+      document.getElementById('cfgSweepThreshold').textContent = '$' + sec.sweepThresholdUsd + ' USD';
+      document.getElementById('cfgReconCron').textContent = sec.reconciliationCron;
+      document.getElementById('cfgAlertUsd').textContent = '$' + Number(sec.withdrawalAlertUsd).toLocaleString() + ' USD';
+
+      renderNetworkMatrix(data.networks, null);
+      renderFeesTable(data.withdrawalFees || []);
+      renderAssetsCatalog(cachedCatalog);
+      populateOmnibusSelect(cachedCatalog);
+    }
+
+    function renderNetworkMatrix(networks, onchainList) {
+      var onchainByNet = {};
+      if (onchainList) {
+        for (var i = 0; i < onchainList.length; i++) {
+          onchainByNet[onchainList[i].network] = onchainList[i];
+        }
+      }
+
+      var rows = [];
+      for (var j = 0; j < networks.length; j++) {
+        var n = networks[j];
+        var live = onchainByNet[n.network];
+        var omniBalHtml = '<span style="color:var(--dim);">Not queried</span>';
+        var gasBalHtml = '<span style="color:var(--dim);">Min ' + esc(n.gasThreshold) + ' ' + esc(n.nativeAsset) + '</span>';
+
+        if (live) {
+          omniBalHtml = live.omnibusBalance !== null
+            ? '<strong class="mono">' + esc(live.omnibusBalance) + ' ' + esc(n.nativeAsset) + '</strong>'
+            : '<span style="color:#fca5a5; font-size:0.74rem;">' + esc(live.error || 'RPC error') + '</span>';
+
+          if (live.gasStationBalance !== null) {
+            var gBadge = live.gasHealthy
+              ? '<span class="pill pill-ok" style="padding:0.15rem 0.5rem;">OK</span>'
+              : '<span class="pill pill-warn" style="padding:0.15rem 0.5rem;">LOW GAS</span>';
+            gasBalHtml = '<div style="display:flex; align-items:center; gap:0.45rem;"><span class="mono">' +
+              esc(live.gasStationBalance) + '</span> ' + gBadge + '</div>';
+          } else {
+            gasBalHtml = '<span style="color:#fca5a5; font-size:0.74rem;">' + esc(live.error || 'RPC error') + '</span>';
+          }
+        }
+
+        var chips = [];
+        for (var a = 0; a < n.assets.length; a++) {
+          chips.push('<span class="chip">' + esc(n.assets[a]) + '</span>');
+        }
+
+        rows.push(
+          '<tr>' +
+            '<td><strong>' + esc(n.network) + '</strong> <span style="color:var(--dim); font-size:0.74rem;">(' + esc(n.nativeAsset) + ')</span></td>' +
+            '<td><span class="addr-cell">' + esc(shortHash(n.omnibusAddress)) +
+              ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(n.omnibusAddress) + '\')">Copy</button></span></td>' +
+            '<td>' + omniBalHtml + '</td>' +
+            '<td><span class="addr-cell">' + esc(shortHash(n.gasStationAddress)) +
+              ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(n.gasStationAddress) + '\')">Copy</button></span></td>' +
+            '<td>' + gasBalHtml + '</td>' +
+            '<td class="mono">' + esc(n.requiredConfirmations) + '</td>' +
+            '<td><div class="chip-wrap">' + chips.join('') + '</div></td>' +
+          '</tr>'
+        );
+      }
+      document.getElementById('networkMatrixBody').innerHTML = rows.join('');
+    }
+
+    function renderFeesTable(fees) {
+      var tbody = document.getElementById('feesConfigBody');
+      if (!fees.length) {
+        tbody.innerHTML = '<tr><td colspan="3" style="color:var(--muted);">No withdrawal fee keys found</td></tr>';
+        return;
+      }
+      var allZero = true;
+      var html = fees.map(function(f) {
+        if (Number(f.value) !== 0) allZero = false;
+        return '<tr><td class="mono">' + esc(f.key) + '</td><td class="mono"><strong>' + esc(f.value) + '</strong></td><td style="color:var(--muted);">' + esc(f.description || '') + '</td></tr>';
+      }).join('');
+      tbody.innerHTML = html;
+      document.getElementById('cfgFeeMode').textContent = allZero ? '0 (Handled by .NET)' : 'Custom Vault Fees';
+    }
+
+    function renderAssetsCatalog(catalog) {
+      var tbody = document.getElementById('assetsCatalogBody');
+      tbody.innerHTML = catalog.map(function(c) {
+        return '<tr>' +
+          '<td class="mono"><strong>' + esc(c.asset) + '</strong></td>' +
+          '<td>' + esc(c.network) + '</td>' +
+          '<td>' + (c.type === 'Native' ? '<span class="pill pill-info">Native Coin</span>' : '<span class="pill pill-ok">Token</span>') + '</td>' +
+          '<td class="mono">' + esc(c.decimals) + '</td>' +
+          '<td class="mono" style="color:var(--muted);">' + (c.contract ? esc(c.contract) : 'Native Chain Asset') + '</td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function populateOmnibusSelect(catalog) {
+      var sel = document.getElementById('omniAssetSelect');
+      if (sel.options.length > 0) return;
+      sel.innerHTML = catalog.map(function(c) {
+        return '<option value="' + esc(c.asset) + '" data-network="' + esc(c.network) + '">' + esc(c.asset) + ' (' + esc(c.network) + ')</option>';
+      }).join('');
+      syncOmniNetwork();
+    }
+
+    function syncOmniNetwork() {
+      var sel = document.getElementById('omniAssetSelect');
+      var opt = sel.options[sel.selectedIndex];
+      document.getElementById('omniNetworkInput').value = opt ? opt.getAttribute('data-network') : '';
+    }
+
+    async function loadOverview() {
+      try {
+        var res = await apiJson('/admin-portal/overview');
+        renderOverview(res.data, res.assetsCatalog);
+      } catch (err) {
+        toast('Failed to load overview: ' + err.message, true);
+      }
+    }
+
+    async function loadOnChainBalances() {
+      var btn = document.getElementById('refreshChainBtn');
+      var badge = document.getElementById('onchainUpdatedBadge');
+      btn.disabled = true;
+      btn.textContent = 'Querying 10 Mainnets...';
+      badge.textContent = 'Fetching RPC balances...';
+      try {
+        var res = await apiJson('/admin-portal/onchain-balances');
+        if (cachedOverview) {
+          renderNetworkMatrix(cachedOverview.networks, res.data);
+        }
+        badge.textContent = 'Synced at ' + new Date().toISOString().slice(11, 19) + 'Z';
+        toast('Live on-chain Omnibus & Gas balances updated');
+      } catch (err) {
+        badge.textContent = 'RPC check error';
+        toast('On-chain balance query failed: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Query Live On-Chain Balances';
+      }
+    }
+
+    async function loadUsers() {
+      var q = document.getElementById('userSearchInput').value.trim();
+      var url = '/admin-portal/users' + (q ? ('?search=' + encodeURIComponent(q)) : '');
+      try {
+        var res = await apiJson(url);
+        var users = res.data || [];
+        var tbody = document.getElementById('usersTableBody');
+        if (!users.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="color:var(--muted); text-align:center;">No matching users found</td></tr>';
+          return;
+        }
+        tbody.innerHTML = users.map(function(u) {
+          return '<tr>' +
+            '<td class="mono"><strong>' + esc(u.externalUserId) + '</strong></td>' +
+            '<td class="mono">' + esc(u.derivationIndex) + '</td>' +
+            '<td><span class="pill pill-info">' + esc(u.walletCount) + ' chains</span></td>' +
+            '<td class="mono" style="color:var(--muted);">' + esc(fmtDate(u.createdAt)) + '</td>' +
+            '<td><button class="btn btn-secondary btn-sm" onclick="inspectUser(\'' + esc(u.externalUserId) + '\')">Inspect Wallets</button></td>' +
+          '</tr>';
+        }).join('');
+      } catch (err) {
+        toast('Error loading users: ' + err.message, true);
+      }
+    }
+
+    async function inspectUser(extId) {
+      try {
+        var res = await apiJson('/admin-portal/users/' + encodeURIComponent(extId));
+        var d = res.data;
+        document.getElementById('userDetailCard').style.display = 'block';
+        document.getElementById('userDetailTitle').textContent = 'Vault Inspector: ' + extId;
+        var tbody = document.getElementById('userWalletsDetailBody');
+        tbody.innerHTML = (d.wallets || []).map(function(w) {
+          return '<tr>' +
+            '<td><strong>' + esc(w.network) + '</strong></td>' +
+            '<td><span class="addr-cell">' + esc(w.address) + ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(w.address) + '\')">Copy</button></span></td>' +
+            '<td class="mono" style="color:var(--muted);">' + esc(w.derivationPath) + '</td>' +
+            '<td><button class="btn btn-primary btn-sm" onclick="triggerUserSweep(\'' + esc(extId) + '\', \'' + esc(w.network) + '\')">Sweep to Omnibus</button></td>' +
+          '</tr>';
+        }).join('');
+        document.getElementById('userBalancesPre').textContent = JSON.stringify({
+          balances: d.balances,
+          recentWithdrawals: d.withdrawals
+        }, null, 2);
+        document.getElementById('userDetailCard').scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        toast('Failed to inspect user: ' + err.message, true);
+      }
+    }
+
+    async function triggerUserSweep(extId, network) {
+      if (!confirm('Sweep user ' + extId + ' (' + network + ') balance to Omnibus Vault?')) return;
+      try {
+        var res = await apiJson('/admin-portal/sweep', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ externalUserId: extId, network: network })
+        });
+        toast('Sweep result: ' + (res.data.txHash || 'Below threshold / no sweep needed'));
+      } catch (err) {
+        toast('Sweep error: ' + err.message, true);
+      }
+    }
+
+    async function loadTransactions() {
+      try {
+        var res = await apiJson('/admin-portal/transactions');
+        var d = res.data;
+        document.getElementById('txDepCount').textContent = String((d.deposits || []).length);
+        document.getElementById('txWdCount').textContent = String((d.withdrawals || []).length);
+        document.getElementById('txSwCount').textContent = String((d.sweeps || []).length);
+
+        document.getElementById('txDepositsBody').innerHTML = (d.deposits || []).length
+          ? d.deposits.map(function(x) {
+              var ex = explorerUrl(x.network, x.txHash);
+              var txCell = ex ? '<a href="' + ex + '" target="_blank" rel="noopener" style="color:#38bdf8;" class="mono">' + esc(shortHash(x.txHash)) + '</a>' : '<span class="mono">' + esc(shortHash(x.txHash)) + '</span>';
+              return '<tr><td class="mono">' + esc(x.externalUserId || '—') + '</td><td><strong>' + esc(x.network) + '</strong> / ' + esc(x.asset) + '</td><td class="mono">' + esc(x.amount) + '</td><td class="mono">' + esc(x.confirmations) + '</td><td>' + statusBadgeHtml(x.status) + '</td><td>' + txCell + '</td><td class="mono" style="color:var(--muted);">' + esc(fmtDate(x.createdAt)) + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="7" style="color:var(--muted); text-align:center;">No deposit records yet</td></tr>';
+
+        document.getElementById('txWithdrawalsBody').innerHTML = (d.withdrawals || []).length
+          ? d.withdrawals.map(function(x) {
+              var ex = explorerUrl(x.network, x.txHash);
+              var txCell = ex ? '<a href="' + ex + '" target="_blank" rel="noopener" style="color:#38bdf8;" class="mono">' + esc(shortHash(x.txHash)) + '</a>' : '<span class="mono">' + esc(shortHash(x.txHash)) + '</span>';
+              return '<tr><td class="mono">' + esc(x.externalUserId || 'OMNIBUS') + '</td><td><strong>' + esc(x.network) + '</strong> / ' + esc(x.asset) + '</td><td class="mono">' + esc(x.grossAmount) + ' / ' + esc(x.netAmount) + '</td><td class="mono">' + esc(shortHash(x.destinationAddress)) + '</td><td>' + statusBadgeHtml(x.status) + '</td><td>' + txCell + '</td><td class="mono" style="color:var(--muted);">' + esc(fmtDate(x.createdAt)) + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="7" style="color:var(--muted); text-align:center;">No withdrawal records yet</td></tr>';
+
+        document.getElementById('txSweepsBody').innerHTML = (d.sweeps || []).length
+          ? d.sweeps.map(function(x) {
+              var ex = explorerUrl(x.network, x.txHash);
+              var txCell = ex ? '<a href="' + ex + '" target="_blank" rel="noopener" style="color:#38bdf8;" class="mono">' + esc(shortHash(x.txHash)) + '</a>' : '<span class="mono">' + esc(shortHash(x.txHash)) + '</span>';
+              return '<tr><td><strong>' + esc(x.network) + '</strong> / ' + esc(x.asset) + '</td><td class="mono">' + esc(x.amount) + '</td><td class="mono">' + esc(shortHash(x.fromAddress)) + '</td><td class="mono">' + esc(shortHash(x.toAddress)) + '</td><td>' + statusBadgeHtml(x.status) + '</td><td>' + txCell + '</td><td class="mono" style="color:var(--muted);">' + esc(fmtDate(x.createdAt)) + '</td></tr>';
+            }).join('')
+          : '<tr><td colspan="7" style="color:var(--muted); text-align:center;">No omnibus sweeps yet</td></tr>';
+      } catch (err) {
+        toast('Error loading transactions: ' + err.message, true);
+      }
+    }
+
+    async function setEmergencyPause(paused) {
+      var reasonInput = document.getElementById('pauseReasonInput');
+      var reason = (reasonInput && reasonInput.value.trim()) || (paused ? 'Admin dashboard emergency pause' : 'Admin dashboard resumed normal operations');
+      try {
+        var res = await apiJson('/admin-portal/emergency-pause', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ paused: paused, reason: reason })
+        });
+        document.getElementById('pauseStatus').textContent = JSON.stringify(res.data);
+        toast(paused ? 'EMERGENCY PAUSE ACTIVATED' : 'Custody Vault withdrawals resumed', paused);
+        loadOverview();
+      } catch (err) {
+        toast('Failed to update pause status: ' + err.message, true);
+      }
+    }
+
+    async function runReconciliation() {
+      var btn = document.getElementById('runReconciliationBtn');
+      btn.disabled = true;
+      btn.textContent = 'Checking 10 Networks...';
+      try {
+        var res = await apiJson('/demo/reconciliation');
+        var list = res.data || [];
+        document.getElementById('reconciliationTableWrap').style.display = 'block';
+        document.getElementById('reconciliationBody').innerHTML = list.map(function(r) {
+          return '<tr><td><strong>' + esc(r.network) + '</strong></td><td class="mono">' + esc(r.asset) + '</td><td class="mono">' + esc(r.internalLedgerTotal) + '</td><td class="mono">' + esc(r.onChainOmnibusBalance) + '</td><td class="mono">' + esc(r.discrepancy) + '</td><td>' + statusBadgeHtml(r.status) + '</td></tr>';
+        }).join('');
+        toast('Reconciliation check complete');
+        loadOverview();
+      } catch (err) {
+        toast('Reconciliation error: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Run Live Reconciliation Now';
+      }
+    }
+
+    async function submitOmnibusWithdrawal() {
+      var asset = document.getElementById('omniAssetSelect').value;
+      var network = document.getElementById('omniNetworkInput').value;
+      var destinationAddress = document.getElementById('omniDestInput').value.trim();
+      var grossAmount = document.getElementById('omniAmountInput').value.trim();
+      if (!destinationAddress || !grossAmount) {
+        toast('Destination address and amount are required', true);
+        return;
+      }
+      if (!confirm('CONFIRM REAL OMNIBUS BROADCAST:\nSend ' + grossAmount + ' ' + asset + ' (' + network + ') to:\n' + destinationAddress + '?')) {
+        return;
+      }
+      var btn = document.getElementById('omniWithdrawBtn');
+      var pre = document.getElementById('omniResultPre');
+      btn.disabled = true;
+      btn.textContent = 'Broadcasting...';
+      try {
+        var res = await apiJson('/admin-portal/omnibus-withdrawal', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ asset: asset, network: network, destinationAddress: destinationAddress, grossAmount: grossAmount })
+        });
+        pre.style.display = 'block';
+        pre.textContent = JSON.stringify(res.data, null, 2);
+        toast('Omnibus payout accepted (' + (res.data.status || '202') + ')');
+        loadOverview();
+      } catch (err) {
+        pre.style.display = 'block';
+        pre.textContent = 'ERROR: ' + err.message;
+        toast('Omnibus payout rejected: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send From Omnibus Vault';
+      }
+    }
+
+    // Event bindings
+    var navButtons = document.querySelectorAll('.nav-btn');
+    for (var i = 0; i < navButtons.length; i++) {
+      navButtons[i].addEventListener('click', function() {
+        switchTab(this.getAttribute('data-tab'));
+      });
+    }
+
+    var txTabs = document.querySelectorAll('.subtab');
+    for (var t = 0; t < txTabs.length; t++) {
+      txTabs[t].addEventListener('click', function() {
+        var pane = this.getAttribute('data-tx-pane');
+        for (var k = 0; k < txTabs.length; k++) txTabs[k].classList.remove('active');
+        this.classList.add('active');
+        document.getElementById('txPaneDeposits').style.display = pane === 'deposits' ? 'block' : 'none';
+        document.getElementById('txPaneWithdrawals').style.display = pane === 'withdrawals' ? 'block' : 'none';
+        document.getElementById('txPaneSweeps').style.display = pane === 'sweeps' ? 'block' : 'none';
+      });
+    }
+
+    document.getElementById('mobileMenuBtn').addEventListener('click', function() {
+      document.getElementById('sidebar').classList.toggle('open');
+    });
+    document.getElementById('logoutBtn').addEventListener('click', async function() {
+      await fetch('/admin/logout', { method: 'POST' });
+      window.location.href = '/';
+    });
+    document.getElementById('globalRefreshBtn').addEventListener('click', loadOverview);
+    document.getElementById('refreshChainBtn').addEventListener('click', loadOnChainBalances);
+    document.getElementById('userSearchBtn').addEventListener('click', loadUsers);
+    document.getElementById('closeUserDetailBtn').addEventListener('click', function() {
+      document.getElementById('userDetailCard').style.display = 'none';
+    });
+    document.getElementById('refreshTxBtn').addEventListener('click', loadTransactions);
+    document.getElementById('quickPauseBtn').addEventListener('click', function() { setEmergencyPause(true); });
+    document.getElementById('quickResumeBtn').addEventListener('click', function() { setEmergencyPause(false); });
+    document.getElementById('pauseBtn').addEventListener('click', function() { setEmergencyPause(true); });
+    document.getElementById('resumeBtn').addEventListener('click', function() { setEmergencyPause(false); });
+    document.getElementById('runReconciliationBtn').addEventListener('click', runReconciliation);
+    document.getElementById('omniAssetSelect').addEventListener('change', syncOmniNetwork);
+    document.getElementById('omniWithdrawBtn').addEventListener('click', submitOmnibusWithdrawal);
+
+    // Sandbox probes
+    document.getElementById('pingHealthBtn').addEventListener('click', async function() {
+      var res = await fetch('/health');
+      document.getElementById('sandboxOutputPre').textContent = JSON.stringify(await res.json(), null, 2);
+    });
+    document.getElementById('sbDeriveBtn').addEventListener('click', async function() {
+      try {
+        var uid = document.getElementById('sbUserId').value.trim();
+        var data = await apiJson('/demo/derive', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ externalUserId: uid }) });
+        document.getElementById('sandboxOutputPre').textContent = JSON.stringify(data, null, 2);
+      } catch (e) { document.getElementById('sandboxOutputPre').textContent = 'ERROR: ' + e.message; }
+    });
+    document.getElementById('sbBalanceBtn').addEventListener('click', async function() {
+      try {
+        var uid = document.getElementById('sbUserId').value.trim();
+        var data = await apiJson('/demo/balance?externalUserId=' + encodeURIComponent(uid));
+        document.getElementById('sandboxOutputPre').textContent = JSON.stringify(data, null, 2);
+      } catch (e) { document.getElementById('sandboxOutputPre').textContent = 'ERROR: ' + e.message; }
+    });
+    document.getElementById('sbEventsBtn').addEventListener('click', async function() {
+      try {
+        var data = await apiJson('/demo/events');
+        document.getElementById('sandboxOutputPre').textContent = JSON.stringify(data, null, 2);
+      } catch (e) { document.getElementById('sandboxOutputPre').textContent = 'ERROR: ' + e.message; }
+    });
+
+    // Boot
+    loadOverview();
   </script>
 </body>
 </html>`;
