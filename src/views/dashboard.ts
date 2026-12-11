@@ -1186,10 +1186,10 @@ export function getDashboardHtml(): string {
           '<tr>' +
             '<td><strong>' + esc(n.network) + '</strong> <span style="color:var(--dim); font-size:0.74rem;">(' + esc(n.nativeAsset) + ')</span></td>' +
             '<td><span class="addr-cell">' + esc(shortHash(n.omnibusAddress)) +
-              ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(n.omnibusAddress) + '\')">Copy</button></span></td>' +
+              ' <button class="btn btn-secondary btn-sm" data-copy="' + esc(n.omnibusAddress) + '">Copy</button></span></td>' +
             '<td>' + omniBalHtml + '</td>' +
             '<td><span class="addr-cell">' + esc(shortHash(n.gasStationAddress)) +
-              ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(n.gasStationAddress) + '\')">Copy</button></span></td>' +
+              ' <button class="btn btn-secondary btn-sm" data-copy="' + esc(n.gasStationAddress) + '">Copy</button></span></td>' +
             '<td>' + gasBalHtml + '</td>' +
             '<td class="mono">' + esc(n.requiredConfirmations) + '</td>' +
             '<td><div class="chip-wrap">' + chips.join('') + '</div></td>' +
@@ -1290,7 +1290,7 @@ export function getDashboardHtml(): string {
             '<td class="mono">' + esc(u.derivationIndex) + '</td>' +
             '<td><span class="pill pill-info">' + esc(u.walletCount) + ' chains</span></td>' +
             '<td class="mono" style="color:var(--muted);">' + esc(fmtDate(u.createdAt)) + '</td>' +
-            '<td><button class="btn btn-secondary btn-sm" onclick="inspectUser(\'' + esc(u.externalUserId) + '\')">Inspect Wallets</button></td>' +
+            '<td><button class="btn btn-secondary btn-sm" data-inspect="' + esc(u.externalUserId) + '">Inspect Wallets</button></td>' +
           '</tr>';
         }).join('');
       } catch (err) {
@@ -1308,9 +1308,9 @@ export function getDashboardHtml(): string {
         tbody.innerHTML = (d.wallets || []).map(function(w) {
           return '<tr>' +
             '<td><strong>' + esc(w.network) + '</strong></td>' +
-            '<td><span class="addr-cell">' + esc(w.address) + ' <button class="btn btn-secondary btn-sm" onclick="copyText(\'' + esc(w.address) + '\')">Copy</button></span></td>' +
+            '<td><span class="addr-cell">' + esc(w.address) + ' <button class="btn btn-secondary btn-sm" data-copy="' + esc(w.address) + '">Copy</button></span></td>' +
             '<td class="mono" style="color:var(--muted);">' + esc(w.derivationPath) + '</td>' +
-            '<td><button class="btn btn-primary btn-sm" onclick="triggerUserSweep(\'' + esc(extId) + '\', \'' + esc(w.network) + '\')">Sweep to Omnibus</button></td>' +
+            '<td><button class="btn btn-primary btn-sm" data-sweep-user="' + esc(extId) + '" data-sweep-net="' + esc(w.network) + '">Sweep to Omnibus</button></td>' +
           '</tr>';
         }).join('');
         document.getElementById('userBalancesPre').textContent = JSON.stringify({
@@ -1420,7 +1420,7 @@ export function getDashboardHtml(): string {
         toast('Destination address and amount are required', true);
         return;
       }
-      if (!confirm('CONFIRM REAL OMNIBUS BROADCAST:\nSend ' + grossAmount + ' ' + asset + ' (' + network + ') to:\n' + destinationAddress + '?')) {
+      if (!confirm('CONFIRM REAL OMNIBUS BROADCAST:\\nSend ' + grossAmount + ' ' + asset + ' (' + network + ') to:\\n' + destinationAddress + '?')) {
         return;
       }
       var btn = document.getElementById('omniWithdrawBtn');
@@ -1513,6 +1513,19 @@ export function getDashboardHtml(): string {
         var data = await apiJson('/demo/events');
         document.getElementById('sandboxOutputPre').textContent = JSON.stringify(data, null, 2);
       } catch (e) { document.getElementById('sandboxOutputPre').textContent = 'ERROR: ' + e.message; }
+    });
+
+    // Delegated click handlers for dynamic buttons
+    document.addEventListener('click', function(e) {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      if (btn.hasAttribute('data-copy')) {
+        copyText(btn.getAttribute('data-copy'));
+      } else if (btn.hasAttribute('data-inspect')) {
+        inspectUser(btn.getAttribute('data-inspect'));
+      } else if (btn.hasAttribute('data-sweep-user')) {
+        triggerUserSweep(btn.getAttribute('data-sweep-user'), btn.getAttribute('data-sweep-net'));
+      }
     });
 
     // Boot
