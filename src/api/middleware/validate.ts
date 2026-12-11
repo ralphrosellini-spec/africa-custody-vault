@@ -98,6 +98,13 @@ export const withdrawalSchema = z.object({
   grossAmount: positiveNumericString,
 });
 
+export const omnibusWithdrawalSchema = z.object({
+  asset: assetEnum,
+  network: networkEnum,
+  destinationAddress: z.string().min(10).max(200),
+  grossAmount: positiveNumericString,
+});
+
 export const paginationSchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),

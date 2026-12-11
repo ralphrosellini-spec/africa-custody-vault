@@ -9,6 +9,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { ethers } from 'ethers';
 import { getPool, transaction, sql } from '../db/connection';
 import { signAndBroadcast } from '../kms/Signer';
+import { WalletService } from './WalletService';
 import { logger } from '../utils/logger';
 import { subtract, isGreaterThanOrEqual, toSmallestUnit } from '../utils/bigDecimal';
 import {
@@ -98,7 +99,8 @@ export class WithdrawalService {
     const defaultCoinType = COIN_TYPE[request.network] ?? 60;
     const omnibusDerivationPath = omnibusWallet.recordset[0]?.derivation_path
       ?? `m/44'/${defaultCoinType}'/1'/0/0`;
-    const omnibusAddress = omnibusWallet.recordset[0]?.address ?? '';
+    const omnibusAddress = omnibusWallet.recordset[0]?.address
+      || await new WalletService().getOmnibusAddress(request.network);
 
     // 5. Critical: check balance + debit in ONE SQL transaction
     let withdrawalId!: string;
@@ -170,41 +172,165 @@ export class WithdrawalService {
       netAmountSent,
     });
 
-    // 6. Sign and broadcast (outside the SQL transaction)
-    const decimals = tokenSpec?.decimals ?? ASSET_DECIMALS[request.asset] ?? 18;
-    const amountSmallest = toSmallestUnit(netAmountSent, decimals);
-    let txToAddress = request.destinationAddress;
+    // 6. Sign, broadcast, and mark BROADCASTING (or refund on failure)
+    return this.executeBroadcast({
+      withdrawalId,
+      omnibusDerivationPath,
+      omnibusAddress,
+      asset: request.asset,
+      network: request.network,
+      destinationAddress: request.destinationAddress,
+      amountHuman: netAmountSent,
+      tokenSpec,
+    });
+  }
+
+  /**
+   * Pooled Omnibus withdrawal for exchange backends (e.g. .NET) that already
+   * verify user balances and deduct fees before forwarding netAmount.
+   */
+  async createOmnibusWithdrawal(params: {
+    asset: Asset;
+    network: Network;
+    destinationAddress: string;
+    grossAmount: string;
+    requestorIp: string;
+    requestorApiKeyId: string;
+  }): Promise<WithdrawalRecord> {
+    const pool = await getPool();
+
+    const configResult = await pool.request().query(
+      `SELECT [value] FROM ${TABLES.CONFIG} WHERE [key] = 'emergency_pause'`,
+    );
+    if (configResult.recordset[0]?.value === 'true') {
+      throw new AppError(503, 'All outgoing transactions are currently paused. Contact support.');
+    }
+
+    const tokenSpec = TOKEN_CONTRACTS[params.asset];
+    if (tokenSpec && tokenSpec.network !== params.network) {
+      throw new AppError(
+        400,
+        `Asset ${params.asset} belongs to network ${tokenSpec.network}, not ${params.network}`,
+      );
+    }
+
+    const omnibusUserId = '00000000-0000-0000-0000-000000000001';
+    const defaultCoinType = COIN_TYPE[params.network] ?? 60;
+    const omnibusDerivationPath = `m/44'/${defaultCoinType}'/1'/0/0`;
+    const omnibusAddress = await new WalletService().getOmnibusAddress(params.network);
+    const withdrawalId = uuidv4();
+
+    await transaction(async (tx) => {
+      // Ensure system Omnibus user row exists for FK integrity
+      await tx.request()
+        .input('id', sql.UniqueIdentifier, omnibusUserId)
+        .query(`
+          IF NOT EXISTS (SELECT 1 FROM ${TABLES.USERS} WHERE id = @id)
+          INSERT INTO ${TABLES.USERS} (id, external_user_id, derivation_index, created_at, updated_at)
+          VALUES (@id, 'OMNIBUS_SYSTEM', -1, SYSDATETIMEOFFSET(), SYSDATETIMEOFFSET());
+        `);
+
+      await tx.request()
+        .input('id', sql.UniqueIdentifier, withdrawalId)
+        .input('user_id', sql.UniqueIdentifier, omnibusUserId)
+        .input('asset', sql.NVarChar, params.asset)
+        .input('network', sql.NVarChar, params.network)
+        .input('destination_address', sql.NVarChar, params.destinationAddress)
+        .input('gross_amount', sql.Decimal(28, 18), parseFloat(params.grossAmount))
+        .input('fee_charged', sql.Decimal(28, 18), 0)
+        .input('net_amount_sent', sql.Decimal(28, 18), parseFloat(params.grossAmount))
+        .input('requestor_ip', sql.NVarChar, params.requestorIp)
+        .input('requestor_api_key_id', sql.NVarChar, params.requestorApiKeyId)
+        .query(`
+          INSERT INTO ${TABLES.WITHDRAWALS}
+            (id, user_id, asset, network, destination_address,
+             gross_amount, fee_charged, net_amount_sent,
+             requestor_ip, requestor_api_key_id, status)
+          VALUES
+            (@id, @user_id, @asset, @network, @destination_address,
+             @gross_amount, @fee_charged, @net_amount_sent,
+             @requestor_ip, @requestor_api_key_id, 'PENDING')
+        `);
+
+      await tx.request()
+        .input('user_id', sql.UniqueIdentifier, omnibusUserId)
+        .input('event_type', sql.NVarChar, 'WITHDRAWAL_DEBIT')
+        .input('asset', sql.NVarChar, params.asset)
+        .input('network', sql.NVarChar, params.network)
+        .input('amount', sql.Decimal(28, 18), -parseFloat(params.grossAmount))
+        .input('reference_id', sql.NVarChar, withdrawalId)
+        .input('reference_type', sql.NVarChar, 'omnibus_withdrawal')
+        .query(`
+          INSERT INTO ${TABLES.LEDGER_EVENTS}
+            (user_id, event_type, asset, network, amount, reference_id, reference_type)
+          VALUES
+            (@user_id, @event_type, @asset, @network, @amount, @reference_id, @reference_type)
+        `);
+    });
+
+    logger.info('[WithdrawalService] Omnibus withdrawal recorded', {
+      withdrawalId,
+      asset: params.asset,
+      network: params.network,
+      amount: params.grossAmount,
+    });
+
+    return this.executeBroadcast({
+      withdrawalId,
+      omnibusDerivationPath,
+      omnibusAddress,
+      asset: params.asset,
+      network: params.network,
+      destinationAddress: params.destinationAddress,
+      amountHuman: params.grossAmount,
+      tokenSpec,
+    });
+  }
+
+  private async executeBroadcast(opts: {
+    withdrawalId: string;
+    omnibusDerivationPath: string;
+    omnibusAddress: string;
+    asset: Asset;
+    network: Network;
+    destinationAddress: string;
+    amountHuman: string;
+    tokenSpec?: { network: Network; contractAddress: string; decimals: number };
+  }): Promise<WithdrawalRecord> {
+    const pool = await getPool();
+    const decimals = opts.tokenSpec?.decimals ?? ASSET_DECIMALS[opts.asset] ?? 18;
+    const amountSmallest = toSmallestUnit(opts.amountHuman, decimals);
+    let txToAddress = opts.destinationAddress;
     let txData: string | undefined;
     let txGasLimit: bigint | undefined;
 
-    if (tokenSpec) {
-      if (EVM_NETWORKS.includes(request.network)) {
+    if (opts.tokenSpec) {
+      if (EVM_NETWORKS.includes(opts.network)) {
         const erc20Iface = new ethers.Interface(['function transfer(address to, uint256 amount)']);
-        txData = erc20Iface.encodeFunctionData('transfer', [request.destinationAddress, amountSmallest]);
-        txToAddress = tokenSpec.contractAddress;
+        txData = erc20Iface.encodeFunctionData('transfer', [opts.destinationAddress, amountSmallest]);
+        txToAddress = opts.tokenSpec.contractAddress;
         txGasLimit = 100_000n;
-      } else if (request.network === Network.TRX) {
-        txData = tokenSpec.contractAddress;
+      } else if (opts.network === Network.TRX) {
+        txData = opts.tokenSpec.contractAddress;
       }
     }
 
     try {
       const txHash = await signAndBroadcast({
-        derivationPath: omnibusDerivationPath,
-        network: request.network,
+        derivationPath: opts.omnibusDerivationPath,
+        network: opts.network,
         txParams: {
-          fromAddress: omnibusAddress,
+          fromAddress: opts.omnibusAddress,
           toAddress: txToAddress,
           amount: amountSmallest,
-          asset: request.asset,
+          asset: opts.asset,
           ...(txData ? { data: txData } : {}),
           ...(txGasLimit ? { gasLimit: txGasLimit } : {}),
         },
       });
 
-      // 7. Update to BROADCASTING
       await pool.request()
-        .input('id', sql.UniqueIdentifier, withdrawalId)
+        .input('id', sql.UniqueIdentifier, opts.withdrawalId)
         .input('tx_hash', sql.NVarChar, txHash)
         .query(`
           UPDATE ${TABLES.WITHDRAWALS}
@@ -212,15 +338,16 @@ export class WithdrawalService {
           WHERE id = @id
         `);
 
-      logger.info('[WithdrawalService] Withdrawal broadcast', { withdrawalId, txHash });
-
+      logger.info('[WithdrawalService] Withdrawal broadcast', { withdrawalId: opts.withdrawalId, txHash });
     } catch (err) {
-      // Broadcast failed — mark as FAILED and refund the debit
-      await this.markFailed(withdrawalId, `Broadcast failed: ${err instanceof Error ? err.message : String(err)}`);
+      await this.markFailed(
+        opts.withdrawalId,
+        `Broadcast failed: ${err instanceof Error ? err.message : String(err)}`,
+      );
       throw err;
     }
 
-    return this.getWithdrawal(withdrawalId) as Promise<WithdrawalRecord>;
+    return this.getWithdrawal(opts.withdrawalId) as Promise<WithdrawalRecord>;
   }
 
   /**

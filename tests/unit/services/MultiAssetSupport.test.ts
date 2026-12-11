@@ -100,4 +100,30 @@ describe('Multi-Asset (22 Currencies / 10 Networks) Support', () => {
       }),
     ).rejects.toMatchObject({ statusCode: 400 });
   });
+
+  it('supports pooled omnibus withdrawals with zero extra vault fee', async () => {
+    (signAndBroadcast as jest.Mock).mockClear();
+    const wd = await withdrawalService.createOmnibusWithdrawal({
+      asset: Asset.USDC_BSC,
+      network: Network.BSC,
+      destinationAddress: '0x2222222222222222222222222222222222222222',
+      grossAmount: '25.5',
+      requestorIp: '127.0.0.1',
+      requestorApiKeyId: 'cv_adm_test',
+    });
+
+    expect(wd.status).toBe('BROADCASTING');
+    expect(wd.feeCharged).toBe('0');
+    expect(wd.netAmountSent).toBe('25.5');
+    expect(signAndBroadcast).toHaveBeenCalledWith(
+      expect.objectContaining({
+        derivationPath: "m/44'/60'/1'/0/0",
+        network: Network.BSC,
+        txParams: expect.objectContaining({
+          toAddress: TOKEN_CONTRACTS['USDC_BSC']?.contractAddress,
+          gasLimit: 100_000n,
+        }),
+      }),
+    );
+  });
 });

@@ -6,9 +6,10 @@ import { Router, Request, Response } from 'express';
 import { v4 as uuidv4 } from 'uuid';
 import { adminKeyAuth } from './middleware/auth';
 import { adminRateLimit } from './middleware/rateLimit';
-import { validate, sweepSchema, feeSweepSchema, emergencyPauseSchema } from './middleware/validate';
+import { validate, sweepSchema, feeSweepSchema, emergencyPauseSchema, omnibusWithdrawalSchema } from './middleware/validate';
 import { asyncHandler } from './middleware/errorHandler';
 import { SweepService } from '../services/SweepService';
+import { WithdrawalService } from '../services/WithdrawalService';
 import { ReconciliationService } from '../services/ReconciliationService';
 import { DepositListenerManager } from '../listeners/DepositListenerManager';
 import { GasMonitor } from '../listeners/GasMonitor';
@@ -18,9 +19,35 @@ import { Network, Asset } from '../types/index';
 
 const router = Router();
 const sweepService = new SweepService();
+const withdrawalService = new WithdrawalService();
 const reconciliationService = new ReconciliationService();
 const listenerManager = new DepositListenerManager();
 const gasMonitor = new GasMonitor();
+
+/** POST /api/v1/admin/omnibus-withdrawal — pooled omnibus payout for integrated exchange backend */
+router.post(
+  '/omnibus-withdrawal',
+  adminRateLimit,
+  adminKeyAuth,
+  validate(omnibusWithdrawalSchema),
+  asyncHandler(async (req: Request, res: Response): Promise<void> => {
+    const body = req.body as {
+      asset: Asset;
+      network: Network;
+      destinationAddress: string;
+      grossAmount: string;
+    };
+    const withdrawal = await withdrawalService.createOmnibusWithdrawal({
+      asset: body.asset,
+      network: body.network,
+      destinationAddress: body.destinationAddress,
+      grossAmount: body.grossAmount,
+      requestorIp: req.callerIp,
+      requestorApiKeyId: req.apiKeyId,
+    });
+    res.status(202).json({ success: true, data: withdrawal, requestId: uuidv4() });
+  }),
+);
 
 /** POST /api/v1/admin/sweep — manually trigger user vault sweep */
 router.post(
