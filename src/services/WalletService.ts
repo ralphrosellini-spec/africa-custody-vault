@@ -5,7 +5,7 @@
 import sql from 'mssql';
 import { v4 as uuidv4 } from 'uuid';
 import { Network, WalletRecord } from '../types/index';
-import { TABLES } from '../utils/constants';
+import { TABLES, SUPPORTED_NETWORKS } from '../utils/constants';
 import { logger } from '../utils/logger';
 import { getPool, transaction } from '../db/connection';
 import {
@@ -98,7 +98,7 @@ export class WalletService {
     const { id: userId, derivationIndex } = await this.getOrCreateUser(externalUserId);
     const targetNetworks = networks && networks.length > 0
       ? networks
-      : [Network.ETH, Network.BSC, Network.POLYGON, Network.BTC, Network.LTC, Network.DOGE, Network.TRX, Network.SOL, Network.XRP];
+      : SUPPORTED_NETWORKS;
     const createdWallets: WalletRecord[] = [];
 
     const pool = await getPool();

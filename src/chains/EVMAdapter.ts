@@ -42,6 +42,7 @@ export class EVMAdapter implements ChainAdapter {
       ETH: 'ETH',
       BSC: 'BNB',
       POLYGON: 'POL',
+      AVAX: 'AVAX',
     };
     this.nativeAsset = nativeAssets[config.network] ?? 'ETH';
     this.coinType = 60; // All EVM chains use coin_type 60

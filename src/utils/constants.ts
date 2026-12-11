@@ -8,6 +8,7 @@ export const REQUIRED_CONFIRMATIONS: Record<string, number> = {
   [Network.ETH]: 12,
   [Network.BSC]: 15,
   [Network.POLYGON]: 128,
+  [Network.AVAX]: 2,
   [Network.BTC]: 3,
   [Network.LTC]: 6,
   [Network.DOGE]: 6,
@@ -24,6 +25,7 @@ export const COIN_TYPE: Record<string, number> = {
   [Network.ETH]: 60,
   [Network.BSC]: 60,
   [Network.POLYGON]: 60,
+  [Network.AVAX]: 60,
   [Network.TRX]: 195,
   [Network.SOL]: 501,
   [Network.XRP]: 144,
@@ -34,6 +36,7 @@ export const EVM_CHAIN_IDS: Record<string, number> = {
   [Network.ETH]: 1,
   [Network.BSC]: 56,
   [Network.POLYGON]: 137,
+  [Network.AVAX]: 43114,
 };
 
 /** BIP44 account index per vault type */
@@ -93,11 +96,12 @@ export const PAGINATION_DEFAULTS = {
   MAX_LIMIT: 100,
 };
 
-/** All networks supported in Phase 1 */
+/** All supported networks (10 chains) */
 export const SUPPORTED_NETWORKS: Network[] = [
   Network.ETH,
   Network.BSC,
   Network.POLYGON,
+  Network.AVAX,
   Network.BTC,
   Network.LTC,
   Network.DOGE,
@@ -107,13 +111,14 @@ export const SUPPORTED_NETWORKS: Network[] = [
 ];
 
 /** Networks that are EVM-compatible (share EVMAdapter) */
-export const EVM_NETWORKS: Network[] = [Network.ETH, Network.BSC, Network.POLYGON];
+export const EVM_NETWORKS: Network[] = [Network.ETH, Network.BSC, Network.POLYGON, Network.AVAX];
 
 /** Default asset per network (native coin) */
 export const NATIVE_ASSET: Record<string, string> = {
   [Network.ETH]: 'ETH',
   [Network.BSC]: 'BNB',
   [Network.POLYGON]: 'POL',
+  [Network.AVAX]: 'AVAX',
   [Network.BTC]: 'BTC',
   [Network.LTC]: 'LTC',
   [Network.DOGE]: 'DOGE',
@@ -122,12 +127,13 @@ export const NATIVE_ASSET: Record<string, string> = {
   [Network.XRP]: 'XRP',
 };
 
-/** Decimal places for native assets (for fromWei/toWei conversions) */
+/** Decimal places for all supported assets (for fromSmallestUnit/toSmallestUnit conversions) */
 export const ASSET_DECIMALS: Record<string, number> = {
   ETH: 18,
   BNB: 18,
   POL: 18,
   MATIC: 18,
+  AVAX: 18,
   BTC: 8,
   LTC: 8,
   DOGE: 8,
@@ -137,5 +143,35 @@ export const ASSET_DECIMALS: Record<string, number> = {
   USDT_ERC20: 6,
   USDT_BEP20: 18,
   USDT_TRC20: 6,
+  USDT_POLYGON: 6,
   USDC_ERC20: 6,
+  USDC_BSC: 18,
+  USDC_POLYGON: 6,
+  ADA_BSC: 18,
+  ALICE_BSC: 6,
+  APE_BSC: 18,
+  LINK_BSC: 18,
+  SHIB_BSC: 18,
+};
+
+export interface TokenContractSpec {
+  network: Network;
+  contractAddress: string;
+  decimals: number;
+}
+
+/** Verified mainnet token contracts matching AfricaCrypto Fireblocks workspace */
+export const TOKEN_CONTRACTS: Record<string, TokenContractSpec> = {
+  USDT_ERC20: { network: Network.ETH, contractAddress: '0xdAC17F958D2ee523a2206206994597C13D831ec7', decimals: 6 },
+  USDC_ERC20: { network: Network.ETH, contractAddress: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48', decimals: 6 },
+  USDT_BEP20: { network: Network.BSC, contractAddress: '0x55d398326f99059fF775485246999027B3197955', decimals: 18 },
+  USDC_BSC: { network: Network.BSC, contractAddress: '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', decimals: 18 },
+  ADA_BSC: { network: Network.BSC, contractAddress: '0x3EE2200Efb3400fAbB9AacF31297cBdD1d435D47', decimals: 18 },
+  ALICE_BSC: { network: Network.BSC, contractAddress: '0xAC51066d7bEC65Dc4589368da368b212745d63E8', decimals: 6 },
+  APE_BSC: { network: Network.BSC, contractAddress: '0x8F86A15EC17Cb3369D8B3E666dADBc11DAa82B79', decimals: 18 },
+  LINK_BSC: { network: Network.BSC, contractAddress: '0xF8A0BF9cF54Bb92F17374d9e9A321E6a111a51bD', decimals: 18 },
+  SHIB_BSC: { network: Network.BSC, contractAddress: '0x2859e4544C4bB03966803b044A93563Bd2D0DD4D', decimals: 18 },
+  USDT_POLYGON: { network: Network.POLYGON, contractAddress: '0xc2132D05D31c914a87C6611C10748AEb04B58e8F', decimals: 6 },
+  USDC_POLYGON: { network: Network.POLYGON, contractAddress: '0x2791Bca1f2de4661ED88A30C99A7a9449Aa84174', decimals: 6 },
+  USDT_TRC20: { network: Network.TRX, contractAddress: 'TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t', decimals: 6 },
 };

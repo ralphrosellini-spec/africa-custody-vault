@@ -39,16 +39,27 @@ export class MockDatabase {
     this.config.set('gas_alert_threshold_trx', { value: '100', description: 'Gas TRX alert' });
     this.config.set('gas_alert_threshold_sol', { value: '0.5', description: 'Gas SOL alert' });
     this.config.set('gas_alert_threshold_pol', { value: '5', description: 'Gas POL alert' });
+    this.config.set('gas_alert_threshold_avax', { value: '0.5', description: 'Gas AVAX alert' });
 
     // Withdrawal fees
     this.config.set('withdrawal_fee_USDT_ERC20', { value: '2', description: 'USDT ERC20 fee' });
     this.config.set('withdrawal_fee_USDT_BEP20', { value: '1', description: 'USDT BEP20 fee' });
     this.config.set('withdrawal_fee_USDT_TRC20', { value: '1', description: 'USDT TRC20 fee' });
+    this.config.set('withdrawal_fee_USDT_POLYGON', { value: '1', description: 'USDT Polygon fee' });
+    this.config.set('withdrawal_fee_USDC_ERC20', { value: '2', description: 'USDC ERC20 fee' });
+    this.config.set('withdrawal_fee_USDC_BSC', { value: '1', description: 'USDC BSC fee' });
+    this.config.set('withdrawal_fee_USDC_POLYGON', { value: '1', description: 'USDC Polygon fee' });
+    this.config.set('withdrawal_fee_ADA_BSC', { value: '1', description: 'ADA BSC fee' });
+    this.config.set('withdrawal_fee_ALICE_BSC', { value: '0.5', description: 'ALICE BSC fee' });
+    this.config.set('withdrawal_fee_APE_BSC', { value: '0.5', description: 'APE BSC fee' });
+    this.config.set('withdrawal_fee_LINK_BSC', { value: '0.1', description: 'LINK BSC fee' });
+    this.config.set('withdrawal_fee_SHIB_BSC', { value: '50000', description: 'SHIB BSC fee' });
     this.config.set('withdrawal_fee_ETH', { value: '0.005', description: 'ETH fee' });
     this.config.set('withdrawal_fee_BTC', { value: '0.0001', description: 'BTC fee' });
     this.config.set('withdrawal_fee_SOL', { value: '0.01', description: 'SOL fee' });
     this.config.set('withdrawal_fee_XRP', { value: '0.5', description: 'XRP fee' });
     this.config.set('withdrawal_fee_BNB', { value: '0.002', description: 'BNB fee' });
+    this.config.set('withdrawal_fee_AVAX', { value: '0.01', description: 'AVAX fee' });
     this.config.set('last_fee_sweep_at', { value: '1970-01-01T00:00:00Z', description: 'Last fee sweep' });
 
     // 2. Seed Default Test API Key
@@ -68,14 +79,20 @@ export class MockDatabase {
 
     // 3. Seed Initial Omnibus Liquidity in cv_ledger_events so withdrawals succeed in dev
     const systemUserId = '00000000-0000-0000-0000-000000000001';
-    const initialAssets = ['ETH', 'BTC', 'SOL', 'BNB', 'POL', 'XRP', 'TRX', 'USDT_ERC20', 'USDT_BEP20', 'USDT_TRC20'];
-    for (const asset of initialAssets) {
+    const initialAssets: Array<[string, string]> = [
+      ['ETH', 'ETH'], ['BTC', 'BTC'], ['SOL', 'SOL'], ['BNB', 'BSC'], ['POL', 'POLYGON'],
+      ['AVAX', 'AVAX'], ['XRP', 'XRP'], ['TRX', 'TRX'], ['LTC', 'LTC'], ['DOGE', 'DOGE'],
+      ['USDT_ERC20', 'ETH'], ['USDT_BEP20', 'BSC'], ['USDT_TRC20', 'TRX'], ['USDT_POLYGON', 'POLYGON'],
+      ['USDC_ERC20', 'ETH'], ['USDC_BSC', 'BSC'], ['USDC_POLYGON', 'POLYGON'],
+      ['ADA_BSC', 'BSC'], ['ALICE_BSC', 'BSC'], ['APE_BSC', 'BSC'], ['LINK_BSC', 'BSC'], ['SHIB_BSC', 'BSC'],
+    ];
+    for (const [asset, network] of initialAssets) {
       this.ledgerEvents.push({
         id: uuidv4(),
         user_id: systemUserId,
         event_type: 'INITIAL_OMNIBUS_CREDIT',
         asset,
-        network: asset.startsWith('USDT') ? asset.split('_')[1] : asset,
+        network,
         amount: '1000000.000000000000000000',
         reference_id: 'system-init',
         reference_type: 'genesis',

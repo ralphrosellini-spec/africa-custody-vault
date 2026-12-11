@@ -335,8 +335,8 @@ export function getDashboardHtml(): string {
     <div class="metrics-grid">
       <div class="metric-card">
         <span class="metric-title">Multi-Chain Engine</span>
-        <span class="metric-value">9 Networks</span>
-        <span class="metric-desc">BTC, ETH, SOL, TRX, XRP, BSC, Polygon, LTC, DOGE</span>
+        <span class="metric-value">10 Networks</span>
+        <span class="metric-desc">BTC, ETH, SOL, TRX, XRP, BSC, Polygon, AVAX, LTC, DOGE (22 Assets)</span>
       </div>
       <div class="metric-card">
         <span class="metric-title">Cryptographic Root</span>
@@ -365,12 +365,12 @@ export function getDashboardHtml(): string {
       <div class="form-group">
         <input type="text" id="userIdInput" class="input-field" value="manager-review-001" placeholder="Enter External User ID...">
         <button id="deriveBtn" class="btn">
-          <span>Derive 9 Multi-Chain Addresses</span>
+          <span>Derive 10 Multi-Chain Addresses</span>
         </button>
       </div>
 
       <div id="loader" style="display:none; color:var(--accent); font-size:0.9rem; align-items:center; gap:0.5rem;">
-        <span>Deriving cryptographic addresses across 9 chains...</span>
+        <span>Deriving cryptographic addresses across 10 chains...</span>
       </div>
 
       <div id="tableContainer" class="table-container">
@@ -402,6 +402,7 @@ export function getDashboardHtml(): string {
           <option value="ETH">ETH (Ethereum)</option>
           <option value="BSC">BSC (BNB Chain)</option>
           <option value="POLYGON">POLYGON</option>
+          <option value="AVAX">AVAX (Avalanche)</option>
           <option value="BTC">BTC (Bitcoin)</option>
           <option value="SOL">SOL (Solana)</option>
           <option value="TRX">TRX (Tron)</option>
@@ -461,18 +462,36 @@ export function getDashboardHtml(): string {
           <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">Asset</label>
           <select id="wdAssetSelect" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;">
             <option value="ETH">ETH</option>
+            <option value="BNB">BNB</option>
+            <option value="POL">POL</option>
+            <option value="AVAX">AVAX</option>
             <option value="BTC">BTC</option>
             <option value="SOL">SOL</option>
+            <option value="TRX">TRX</option>
             <option value="USDT_ERC20">USDT_ERC20</option>
+            <option value="USDT_BEP20">USDT_BSC (USDT_BEP20)</option>
+            <option value="USDT_POLYGON">USDT_POLYGON</option>
+            <option value="USDT_TRC20">USDT_TRX (USDT_TRC20)</option>
+            <option value="USDC_ERC20">USDC_ERC20</option>
+            <option value="USDC_BSC">USDC_BSC</option>
+            <option value="USDC_POLYGON">USDC_POLYGON</option>
+            <option value="ADA_BSC">ADA_BSC</option>
+            <option value="ALICE_BSC">ALICE_BSC</option>
+            <option value="APE_BSC">APE_BSC</option>
+            <option value="LINK_BSC">LINK_BSC</option>
+            <option value="SHIB_BSC">SHIB_BSC</option>
           </select>
         </div>
         <div>
           <label style="display:block; font-size:0.82rem; color:var(--text-muted); margin-bottom:0.4rem;">Network</label>
           <select id="wdNetworkSelect" style="width:100%; background:#0f172a; border:1px solid #334155; color:#f1f5f9; padding:0.6rem 0.8rem; border-radius:6px; font-size:0.88rem;">
             <option value="ETH">ETH</option>
+            <option value="BSC">BSC</option>
+            <option value="POLYGON">POLYGON</option>
+            <option value="AVAX">AVAX</option>
             <option value="BTC">BTC</option>
             <option value="SOL">SOL</option>
-            <option value="BSC">BSC</option>
+            <option value="TRX">TRX</option>
           </select>
         </div>
       </div>

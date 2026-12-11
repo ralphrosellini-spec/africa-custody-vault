@@ -60,11 +60,13 @@ export const configSchema = z.object({
   ALCHEMY_ETH_RPC: z.string().default('https://ethereum-rpc.publicnode.com'),
   ALCHEMY_BSC_RPC: z.string().default('https://bsc-rpc.publicnode.com'),
   ALCHEMY_POLYGON_RPC: z.string().default('https://polygon-bor-rpc.publicnode.com'),
+  ALCHEMY_AVAX_RPC: z.string().optional(),
 
   // RPC - EVM Failover (QuickNode)
   QUICKNODE_ETH_RPC: z.string().optional(),
   QUICKNODE_BSC_RPC: z.string().optional(),
   QUICKNODE_POLYGON_RPC: z.string().optional(),
+  QUICKNODE_AVAX_RPC: z.string().optional(),
 
   // UTXO & other chains
   BITCOIN_RPC_URL: z.string().default('https://blockstream.info/api'),
@@ -82,6 +84,7 @@ export const configSchema = z.object({
   GAS_ALERT_THRESHOLD_TRX: z.string().default('100'),
   GAS_ALERT_THRESHOLD_SOL: z.string().default('0.5'),
   GAS_ALERT_THRESHOLD_POL: z.string().default('5'),
+  GAS_ALERT_THRESHOLD_AVAX: z.string().default('0.5'),
   WITHDRAWAL_ALERT_THRESHOLD_USD: z.coerce.number().positive().default(10000),
 
   // Rate Limiting

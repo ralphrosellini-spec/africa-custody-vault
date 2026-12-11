@@ -141,7 +141,7 @@ function deriveAddressForPath(
 
   let address: string;
 
-  if (['ETH', 'BSC', 'POLYGON'].includes(network)) {
+  if (['ETH', 'BSC', 'POLYGON', 'AVAX'].includes(network)) {
     address = deriveEVMAddress(child);
   } else if (['BTC', 'LTC', 'DOGE'].includes(network)) {
     address = deriveUTXOAddress(child, network);

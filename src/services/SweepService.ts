@@ -2,8 +2,9 @@ import { getPool, sql } from '../db/connection';
 import { signAndBroadcast } from '../kms/Signer';
 import { getAdapter } from '../chains/index';
 import { logger } from '../utils/logger';
-import { TABLES, ASSET_DECIMALS, NATIVE_ASSET } from '../utils/constants';
-import { isGreaterThanOrEqual, fromSmallestUnit } from '../utils/bigDecimal';
+import { TABLES, ASSET_DECIMALS, NATIVE_ASSET, COIN_TYPE, TOKEN_CONTRACTS, EVM_NETWORKS } from '../utils/constants';
+import { isGreaterThanOrEqual, fromSmallestUnit, toSmallestUnit } from '../utils/bigDecimal';
+import { ethers } from 'ethers';
 import { Network, Asset, EventType } from '../types/index';
 import { eventEmitter } from '../events/EventEmitter';
 import { WalletService } from './WalletService';
@@ -192,19 +193,39 @@ export class SweepService {
       throw new Error('No fees to sweep');
     }
 
-    const omnibusDerivationPath = `m/44'/60'/1'/0/0`;
+    const coinType = COIN_TYPE[network] ?? 60;
+    const omnibusDerivationPath = `m/44'/${coinType}'/1'/0/0`;
     const omnibusAddress = await walletService.getOmnibusAddress(network);
     const revenueAddress = await walletService.getRevenueAddress(network);
-    const decimals = ASSET_DECIMALS[asset] ?? 18;
+    const tokenSpec = TOKEN_CONTRACTS[asset];
+    const decimals = tokenSpec?.decimals ?? ASSET_DECIMALS[asset] ?? 18;
+    const amountSmallest = toSmallestUnit(totalFees, decimals);
+
+    let txToAddress = revenueAddress;
+    let txData: string | undefined;
+    let txGasLimit: bigint | undefined;
+
+    if (tokenSpec) {
+      if (EVM_NETWORKS.includes(network)) {
+        const erc20Iface = new ethers.Interface(['function transfer(address to, uint256 amount)']);
+        txData = erc20Iface.encodeFunctionData('transfer', [revenueAddress, amountSmallest]);
+        txToAddress = tokenSpec.contractAddress;
+        txGasLimit = 100_000n;
+      } else if (network === Network.TRX) {
+        txData = tokenSpec.contractAddress;
+      }
+    }
 
     const txHash = await signAndBroadcast({
       derivationPath: omnibusDerivationPath,
       network,
       txParams: {
         fromAddress: omnibusAddress,
-        toAddress: revenueAddress,
-        amount: BigInt(Math.floor(parseFloat(totalFees) * Math.pow(10, decimals))),
+        toAddress: txToAddress,
+        amount: amountSmallest,
         asset,
+        ...(txData ? { data: txData } : {}),
+        ...(txGasLimit ? { gasLimit: txGasLimit } : {}),
       },
     });
 

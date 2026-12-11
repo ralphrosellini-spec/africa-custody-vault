@@ -6,11 +6,18 @@
 // ============================================================
 
 import { v4 as uuidv4 } from 'uuid';
+import { ethers } from 'ethers';
 import { getPool, transaction, sql } from '../db/connection';
 import { signAndBroadcast } from '../kms/Signer';
 import { logger } from '../utils/logger';
-import { subtract, isGreaterThanOrEqual } from '../utils/bigDecimal';
-import { TABLES } from '../utils/constants';
+import { subtract, isGreaterThanOrEqual, toSmallestUnit } from '../utils/bigDecimal';
+import {
+  TABLES,
+  ASSET_DECIMALS,
+  TOKEN_CONTRACTS,
+  EVM_NETWORKS,
+  COIN_TYPE,
+} from '../utils/constants';
 import {
   WithdrawalRequest,
   WithdrawalRecord,
@@ -63,6 +70,14 @@ export class WithdrawalService {
       throw new AppError(400, 'Gross amount is less than the withdrawal fee');
     }
 
+    const tokenSpec = TOKEN_CONTRACTS[request.asset];
+    if (tokenSpec && tokenSpec.network !== request.network) {
+      throw new AppError(
+        400,
+        `Asset ${request.asset} belongs to network ${tokenSpec.network}, not ${request.network}`,
+      );
+    }
+
     // 3. Get user record
     const userResult = await pool.request()
       .input('external_user_id', sql.NVarChar, request.externalUserId)
@@ -80,8 +95,9 @@ export class WithdrawalService {
           AND network = @network
       `);
 
+    const defaultCoinType = COIN_TYPE[request.network] ?? 60;
     const omnibusDerivationPath = omnibusWallet.recordset[0]?.derivation_path
-      ?? `m/44'/60'/1'/0/0`;
+      ?? `m/44'/${defaultCoinType}'/1'/0/0`;
     const omnibusAddress = omnibusWallet.recordset[0]?.address ?? '';
 
     // 5. Critical: check balance + debit in ONE SQL transaction
@@ -155,15 +171,34 @@ export class WithdrawalService {
     });
 
     // 6. Sign and broadcast (outside the SQL transaction)
+    const decimals = tokenSpec?.decimals ?? ASSET_DECIMALS[request.asset] ?? 18;
+    const amountSmallest = toSmallestUnit(netAmountSent, decimals);
+    let txToAddress = request.destinationAddress;
+    let txData: string | undefined;
+    let txGasLimit: bigint | undefined;
+
+    if (tokenSpec) {
+      if (EVM_NETWORKS.includes(request.network)) {
+        const erc20Iface = new ethers.Interface(['function transfer(address to, uint256 amount)']);
+        txData = erc20Iface.encodeFunctionData('transfer', [request.destinationAddress, amountSmallest]);
+        txToAddress = tokenSpec.contractAddress;
+        txGasLimit = 100_000n;
+      } else if (request.network === Network.TRX) {
+        txData = tokenSpec.contractAddress;
+      }
+    }
+
     try {
       const txHash = await signAndBroadcast({
         derivationPath: omnibusDerivationPath,
         network: request.network,
         txParams: {
           fromAddress: omnibusAddress,
-          toAddress: request.destinationAddress,
-          amount: BigInt(Math.floor(parseFloat(netAmountSent) * 1e18)),
+          toAddress: txToAddress,
+          amount: amountSmallest,
           asset: request.asset,
+          ...(txData ? { data: txData } : {}),
+          ...(txGasLimit ? { gasLimit: txGasLimit } : {}),
         },
       });
 

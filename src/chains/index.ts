@@ -16,9 +16,11 @@ export interface ChainConfig {
   alchemyEthRpc?: string;
   alchemyBscRpc?: string;
   alchemyPolygonRpc?: string;
+  alchemyAvaxRpc?: string;
   quicknodeEthRpc?: string;
   quicknodeBscRpc?: string;
   quicknodePolygonRpc?: string;
+  quicknodeAvaxRpc?: string;
   bitcoinRpcUrl?: string;
   litecoinRpcUrl?: string;
   dogecoinRpcUrl?: string;
@@ -53,6 +55,14 @@ export function initializeAdapters(config: ChainConfig): void {
       network: 'POLYGON',
       rpcUrl: config.alchemyPolygonRpc,
       fallbackRpcUrl: config.quicknodePolygonRpc,
+    }));
+  }
+
+  if (config.alchemyAvaxRpc) {
+    adapters.set('AVAX', new EVMAdapter({
+      network: 'AVAX',
+      rpcUrl: config.alchemyAvaxRpc,
+      fallbackRpcUrl: config.quicknodeAvaxRpc,
     }));
   }
 
