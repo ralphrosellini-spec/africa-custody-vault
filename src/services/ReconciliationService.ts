@@ -9,7 +9,7 @@ import { getPool, sql } from '../db/connection';
 import { getAdapter, getRegisteredNetworks } from '../chains/index';
 import { logger } from '../utils/logger';
 import { TABLES, NATIVE_ASSET, ASSET_DECIMALS } from '../utils/constants';
-import { subtract, isZero, fromSmallestUnit } from '../utils/bigDecimal';
+import { add, subtract, isGreaterThan, fromSmallestUnit } from '../utils/bigDecimal';
 import { ReconciliationReport } from '../types/index';
 import { WalletService } from './WalletService';
 
@@ -75,15 +75,43 @@ export class ReconciliationService {
       logger.warn('[Reconciliation] Could not fetch on-chain balance', { network, error: String(err) });
     }
 
-    const discrepancy = subtract(internalLedgerTotal, onChainOmnibusBalance);
-    const status = isZero(discrepancy) ? 'OK' : 'MISMATCH';
+    let onChainTotal = onChainOmnibusBalance;
+    let discrepancy = subtract(internalLedgerTotal, onChainTotal);
+
+    // If Omnibus alone looks short (e.g., confirmed user deposit < $50 waiting in user wallet before sweep),
+    // include live user deposit wallet balances on that network before declaring a custody shortfall.
+    if (isGreaterThan(discrepancy, '0')) {
+      try {
+        const walletRes = await pool.request()
+          .input('network', sql.NVarChar, network)
+          .query(`SELECT address FROM ${TABLES.WALLETS} WHERE network = @network AND is_active = 1`);
+        const adapter = getAdapter(network);
+        const decimals = ASSET_DECIMALS[asset] ?? 18;
+        for (const row of walletRes.recordset as Array<{ address: string }>) {
+          const bal = await adapter.getBalance(row.address);
+          if (bal > 0n) {
+            onChainTotal = add(onChainTotal, fromSmallestUnit(bal, decimals));
+          }
+        }
+        discrepancy = subtract(internalLedgerTotal, onChainTotal);
+      } catch (err) {
+        logger.warn('[Reconciliation] Could not scan user wallets for deficit verification', {
+          network,
+          error: String(err),
+        });
+      }
+    }
+
+    // Only flag MISMATCH when internal ledger liabilities exceed actual on-chain custody reserves (shortfall).
+    // Surplus gas/liquidity manually funded to Omnibus (discrepancy <= 0) is healthy.
+    const status = isGreaterThan(discrepancy, '0') ? 'MISMATCH' : 'OK';
 
     return {
       runAt: new Date().toISOString(),
       network,
       asset,
       internalLedgerTotal,
-      onChainOmnibusBalance,
+      onChainOmnibusBalance: onChainTotal,
       discrepancy,
       status,
     };

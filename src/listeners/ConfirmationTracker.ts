@@ -8,6 +8,7 @@ import { getAdapter } from '../chains/index';
 import { logger } from '../utils/logger';
 import { DepositService } from '../services/DepositService';
 import { WithdrawalService } from '../services/WithdrawalService';
+import { DepositScanner } from './DepositScanner';
 import { TxStatus, Network } from '../types/index';
 import { REQUIRED_CONFIRMATIONS } from '../utils/constants';
 
@@ -23,15 +24,23 @@ export class ConfirmationTracker {
 
   private readonly depositService = new DepositService();
   private readonly withdrawalService = new WithdrawalService();
+  private readonly depositScanner: DepositScanner;
+  private isPolling = false;
 
   constructor(network: string, onHealth: HealthCallback) {
     this.network = network;
     this.onHealth = onHealth;
+    this.depositScanner = new DepositScanner(network, this.depositService);
   }
 
   start(): void {
     if (this.running) return;
     this.running = true;
+
+    const initialTimer = setTimeout(() => {
+      void this.poll();
+    }, 2_000);
+    if (typeof initialTimer.unref === 'function') initialTimer.unref();
 
     this.intervalId = setInterval(() => {
       void this.poll();
@@ -49,7 +58,16 @@ export class ConfirmationTracker {
   }
 
   private async poll(): Promise<void> {
+    if (this.isPolling) return;
+    this.isPolling = true;
     try {
+      await this.depositScanner.scan().catch((err) => {
+        logger.warn('[ConfirmationTracker] Deposit scanner error', {
+          network: this.network,
+          error: err instanceof Error ? err.message : String(err),
+        });
+      });
+
       await Promise.all([
         this.pollDeposits(),
         this.pollWithdrawals(),
@@ -61,6 +79,8 @@ export class ConfirmationTracker {
         network: this.network,
         error: err instanceof Error ? err.message : String(err),
       });
+    } finally {
+      this.isPolling = false;
     }
   }
 
