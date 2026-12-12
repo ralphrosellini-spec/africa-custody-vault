@@ -1,11 +1,12 @@
 import sql from 'mssql';
 import { v4 as uuidv4 } from 'uuid';
 import { Network, Asset, TxStatus, EventType, DepositRecord } from '../types';
-import { TABLES, REQUIRED_CONFIRMATIONS } from '../utils/constants';
+import { TABLES, REQUIRED_CONFIRMATIONS, toNumericVaultId } from '../utils/constants';
 import { logger } from '../utils/logger';
 import { getPool, transaction } from '../db/connection';
 import { eventEmitter } from '../events/EventEmitter';
 import { DepositConfirmedPayload } from '../events/EventTypes';
+import { WalletService } from './WalletService';
 
 export class DepositService {
   private readonly depositsTable: string = TABLES?.DEPOSITS || 'cv_deposits';
@@ -128,7 +129,7 @@ export class DepositService {
       .input('network', sql.VarChar(50), network)
       .query(`
         SELECT d.id, d.wallet_id AS walletId, d.network, d.asset, d.amount, d.confirmations, d.status,
-               w.user_id AS userId, u.external_user_id AS externalUserId
+               w.user_id AS userId, u.external_user_id AS externalUserId, u.derivation_index AS derivationIndex
         FROM ${this.depositsTable} d
         INNER JOIN ${this.walletsTable} w ON d.wallet_id = w.id
         INNER JOIN ${this.usersTable} u ON w.user_id = u.id
@@ -145,6 +146,8 @@ export class DepositService {
     const currentStatus = String(row.status);
     const userId = String(row.userId);
     const externalUserId = String(row.externalUserId);
+    const derivationIndex = row.derivationIndex !== undefined && row.derivationIndex !== null ? Number(row.derivationIndex) : -1;
+    const vaultId = derivationIndex >= 0 ? toNumericVaultId(derivationIndex) : undefined;
     const asset = row.asset as Asset;
     const amount = String(row.amount);
     const walletId = String(row.walletId);
@@ -240,6 +243,7 @@ export class DepositService {
       const eventPayload: DepositConfirmedPayload = {
         depositId,
         userId: externalUserId,
+        vaultId,
         walletId,
         txHash,
         network,
@@ -264,11 +268,12 @@ export class DepositService {
     const safePage = Math.max(1, page);
     const safeLimit = Math.max(1, Math.min(100, limit));
     const offset = (safePage - 1) * safeLimit;
+    const resolvedId = await new WalletService().resolveExternalUserId(externalUserId);
 
     const pool = await getPool();
     const result = await pool
       .request()
-      .input('externalUserId', sql.VarChar(255), externalUserId)
+      .input('externalUserId', sql.VarChar(255), resolvedId)
       .input('offset', sql.Int, offset)
       .input('limit', sql.Int, safeLimit)
       .query(`

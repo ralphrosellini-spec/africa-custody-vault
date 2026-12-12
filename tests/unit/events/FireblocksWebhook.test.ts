@@ -62,4 +62,49 @@ describe('FireblocksWebhook helper', () => {
     );
     expect(verified).toBe(true);
   });
+
+  it('uses numeric vaultId as id and preserves externalUserId as name when vaultId is present', () => {
+    const depPayload = buildFireblocksWebhookPayload({
+      eventId: 'evt-num-1',
+      eventType: EventType.DEPOSIT_CONFIRMED,
+      timestamp: '2026-12-12T10:00:00.000Z',
+      signature: 'sha256=abc',
+      data: {
+        depositId: 'dep-777',
+        userId: '_AFC24423',
+        vaultId: '10007',
+        asset: 'USDT_BEP20',
+        network: 'BSC',
+        amount: '2.5',
+        txHash: '0xtx777',
+      },
+    });
+    expect((depPayload['data'] as Record<string, unknown>)['destination']).toEqual({
+      type: 'VAULT_ACCOUNT',
+      id: '10007',
+      name: '_AFC24423',
+    });
+
+    const wdPayload = buildFireblocksWebhookPayload({
+      eventId: 'evt-num-2',
+      eventType: EventType.WITHDRAWAL_COMPLETED,
+      timestamp: '2026-12-12T10:05:00.000Z',
+      signature: 'sha256=def',
+      data: {
+        withdrawalId: 'wd-888',
+        externalUserId: '_AFC24423',
+        vaultId: '10007',
+        asset: 'USDT_BEP20',
+        network: 'BSC',
+        netAmountSent: '2',
+        destinationAddress: '0xdest',
+        txHash: '0xwd888',
+      },
+    });
+    expect((wdPayload['data'] as Record<string, unknown>)['source']).toEqual({
+      type: 'VAULT_ACCOUNT',
+      id: '10007',
+      name: '_AFC24423',
+    });
+  });
 });

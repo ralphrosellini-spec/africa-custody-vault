@@ -70,6 +70,21 @@ export const API_PREFIX = `/api/${API_VERSION}`;
 /** HMAC algorithm used for request and webhook signing */
 export const HMAC_ALGORITHM = 'sha256';
 
+/** Offset added to sequential BIP44 derivation_index to form Fireblocks-compatible numeric Vault IDs */
+export const NUMERIC_VAULT_ID_OFFSET = 10_000;
+
+export function toNumericVaultId(derivationIndex: number): string {
+  return String(NUMERIC_VAULT_ID_OFFSET + derivationIndex);
+}
+
+export function parseNumericVaultIndex(idOrUserId: string): number | null {
+  const trimmed = idOrUserId.trim();
+  if (!/^\d+$/.test(trimmed)) return null;
+  const num = Number(trimmed);
+  if (!Number.isSafeInteger(num) || num < NUMERIC_VAULT_ID_OFFSET) return null;
+  return num - NUMERIC_VAULT_ID_OFFSET;
+}
+
 /** Maximum age of a signed request before it's rejected (replay protection) */
 export const TIMESTAMP_TOLERANCE_MS = 5 * 60 * 1000; // 5 minutes
 

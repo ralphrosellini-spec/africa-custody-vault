@@ -18,6 +18,7 @@ import {
   TOKEN_CONTRACTS,
   EVM_NETWORKS,
   COIN_TYPE,
+  toNumericVaultId,
 } from '../utils/constants';
 import {
   WithdrawalRequest,
@@ -79,9 +80,10 @@ export class WithdrawalService {
       );
     }
 
-    // 3. Get user record
+    // 3. Get user record (accepts either external_user_id or numeric vaultId e.g. "10007")
+    const resolvedExternalUserId = await new WalletService().resolveExternalUserId(request.externalUserId);
     const userResult = await pool.request()
-      .input('external_user_id', sql.NVarChar, request.externalUserId)
+      .input('external_user_id', sql.NVarChar, resolvedExternalUserId)
       .query(`SELECT id FROM ${TABLES.USERS} WHERE external_user_id = @external_user_id`);
 
     const user = userResult.recordset[0] as { id: string } | undefined;
@@ -380,7 +382,7 @@ export class WithdrawalService {
     const wResult = await pool.request()
       .input('id', sql.UniqueIdentifier, withdrawalId)
       .query(`
-        SELECT w.user_id, w.asset, w.network, w.net_amount_sent, w.destination_address, u.external_user_id
+        SELECT w.user_id, w.asset, w.network, w.net_amount_sent, w.destination_address, u.external_user_id, u.derivation_index AS derivationIndex
         FROM ${TABLES.WITHDRAWALS} w
         JOIN ${TABLES.USERS} u ON u.id = w.user_id
         WHERE w.id = @id
@@ -393,6 +395,7 @@ export class WithdrawalService {
       net_amount_sent: string;
       destination_address?: string;
       external_user_id: string;
+      derivationIndex?: number;
     } | undefined;
 
     // Update withdrawal to COMPLETED
@@ -431,6 +434,9 @@ export class WithdrawalService {
       }
 
       // Emit event
+      const completedVaultId = w.derivationIndex !== undefined && w.derivationIndex !== null && Number(w.derivationIndex) >= 0
+        ? toNumericVaultId(Number(w.derivationIndex))
+        : undefined;
       try {
         await eventEmitter.emit(EventType.WITHDRAWAL_COMPLETED, {
           withdrawalId,
@@ -440,6 +446,7 @@ export class WithdrawalService {
           netAmountSent: String(w.net_amount_sent),
           destinationAddress: w.destination_address ?? '',
           externalUserId: w.external_user_id,
+          vaultId: completedVaultId,
         });
       } catch (emitErr) {
         logger.error('[WithdrawalService] Failed to emit WITHDRAWAL_COMPLETED event:', emitErr);
@@ -458,7 +465,7 @@ export class WithdrawalService {
     const result = await pool.request()
       .input('id', sql.UniqueIdentifier, withdrawalId)
       .query(`
-        SELECT w.user_id, w.gross_amount, w.asset, w.network, w.destination_address, u.external_user_id
+        SELECT w.user_id, w.gross_amount, w.asset, w.network, w.destination_address, u.external_user_id, u.derivation_index AS derivationIndex
         FROM ${TABLES.WITHDRAWALS} w
         JOIN ${TABLES.USERS} u ON u.id = w.user_id
         WHERE w.id = @id
@@ -471,6 +478,7 @@ export class WithdrawalService {
       network: string;
       destination_address?: string;
       external_user_id: string;
+      derivationIndex?: number;
     } | undefined;
 
     // Mark as FAILED
@@ -507,6 +515,9 @@ export class WithdrawalService {
       }
 
       // Emit WITHDRAWAL_FAILED event
+      const failedVaultId = w.derivationIndex !== undefined && w.derivationIndex !== null && Number(w.derivationIndex) >= 0
+        ? toNumericVaultId(Number(w.derivationIndex))
+        : undefined;
       try {
         await eventEmitter.emit(EventType.WITHDRAWAL_FAILED, {
           withdrawalId,
@@ -516,6 +527,7 @@ export class WithdrawalService {
           grossAmount: String(w.gross_amount),
           destinationAddress: w.destination_address ?? '',
           externalUserId: w.external_user_id,
+          vaultId: failedVaultId,
         });
       } catch (emitErr) {
         logger.error('[WithdrawalService] Failed to emit WITHDRAWAL_FAILED event:', emitErr);
@@ -536,9 +548,10 @@ export class WithdrawalService {
   ): Promise<BalanceLedgerEntry[]> {
     const pool = await getPool();
 
-    // Look up user ID
+    // Look up user ID (accepts either external_user_id or numeric vaultId)
+    const resolvedId = await new WalletService().resolveExternalUserId(externalUserId);
     const userResult = await pool.request()
-      .input('external_user_id', sql.NVarChar, externalUserId)
+      .input('external_user_id', sql.NVarChar, resolvedId)
       .query(`SELECT id FROM ${TABLES.USERS} WHERE external_user_id = @external_user_id`);
 
     const user = userResult.recordset[0] as { id: string } | undefined;
@@ -579,8 +592,9 @@ export class WithdrawalService {
     const safeLimit = Math.max(1, Math.min(100, limit));
     const offset = (safePage - 1) * safeLimit;
 
+    const resolvedId = await new WalletService().resolveExternalUserId(externalUserId);
     const userResult = await pool.request()
-      .input('external_user_id', sql.NVarChar, externalUserId)
+      .input('external_user_id', sql.NVarChar, resolvedId)
       .query(`SELECT id FROM ${TABLES.USERS} WHERE external_user_id = @external_user_id`);
 
     const user = userResult.recordset[0] as { id: string } | undefined;
@@ -617,8 +631,9 @@ export class WithdrawalService {
     const safeLimit = Math.max(1, Math.min(100, limit));
     const offset = (safePage - 1) * safeLimit;
 
+    const resolvedId = await new WalletService().resolveExternalUserId(externalUserId);
     const userResult = await pool.request()
-      .input('external_user_id', sql.NVarChar, externalUserId)
+      .input('external_user_id', sql.NVarChar, resolvedId)
       .query(`SELECT id FROM ${TABLES.USERS} WHERE external_user_id = @external_user_id`);
 
     const user = userResult.recordset[0] as { id: string } | undefined;

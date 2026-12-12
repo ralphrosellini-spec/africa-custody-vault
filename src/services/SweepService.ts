@@ -142,9 +142,10 @@ export class SweepService {
   }
 
   async triggerSweep(externalUserId: string, network: Network): Promise<string> {
+    const resolvedId = await walletService.resolveExternalUserId(externalUserId);
     const pool = await getPool();
     const result = await pool.request()
-      .input('external_user_id', sql.NVarChar, externalUserId)
+      .input('external_user_id', sql.NVarChar, resolvedId)
       .input('network', sql.NVarChar, network)
       .query(`
         SELECT w.id, w.address, w.derivation_path, w.asset

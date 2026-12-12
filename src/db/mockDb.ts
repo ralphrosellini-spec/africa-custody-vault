@@ -161,12 +161,18 @@ export class MockDatabase {
     // ---- cv_users ----
     if (upper.includes('CV_USERS') && !upper.includes('CV_WALLETS') && !upper.includes('CV_WITHDRAWALS') && !upper.includes('CV_DEPOSITS')) {
       if (upper.startsWith('SELECT')) {
-        const extId = (inputs['externalUserId'] ?? inputs['external_user_id']) as string;
-        const matched = this.users.filter((u) => u['external_user_id'] === extId);
+        const extId = (inputs['externalUserId'] ?? inputs['external_user_id']) as string | undefined;
+        const derivIdx = inputs['derivationIndex'] as number | undefined;
+        const matched = extId !== undefined
+          ? this.users.filter((u) => u['external_user_id'] === extId)
+          : derivIdx !== undefined
+            ? this.users.filter((u) => Number(u['derivation_index']) === Number(derivIdx))
+            : [];
         return {
           recordset: matched.map((u) => ({
             id: u['id'],
             external_user_id: u['external_user_id'],
+            externalUserId: u['external_user_id'],
             derivationIndex: u['derivation_index'],
             derivation_index: u['derivation_index'],
           })),
@@ -186,7 +192,7 @@ export class MockDatabase {
         };
         this.users.push(newUser);
         return {
-          recordset: [{ id, derivationIndex, derivation_index: derivationIndex }],
+          recordset: [{ id, externalUserId: extId, external_user_id: extId, derivationIndex, derivation_index: derivationIndex }],
           rowsAffected: [1],
         };
       }
@@ -221,6 +227,7 @@ export class MockDatabase {
               userId: w['user_id'],
               derivationPath: w['derivation_path'],
               externalUserId: user ? user['external_user_id'] : extId,
+              derivationIndex: user ? user['derivation_index'] : undefined,
             };
           }),
           rowsAffected: [res.length],
@@ -356,7 +363,7 @@ export class MockDatabase {
           if (w) {
             const user = this.users.find((u) => u['id'] === w['user_id']);
             return {
-              recordset: [{ ...w, external_user_id: user ? user['external_user_id'] : 'test-user' }],
+              recordset: [{ ...w, external_user_id: user ? user['external_user_id'] : 'test-user', derivationIndex: user ? user['derivation_index'] : undefined }],
               rowsAffected: [1],
             };
           }
@@ -465,6 +472,7 @@ export class MockDatabase {
                 status: d['status'],
                 userId: user ? user['id'] : 'mock-user-id',
                 externalUserId: user ? user['external_user_id'] : 'mock-user',
+                derivationIndex: user ? user['derivation_index'] : undefined,
                 createdAt: d['created_at'],
                 confirmedAt: d['confirmed_at'],
                 updatedAt: d['updated_at'],

@@ -3,6 +3,7 @@ import { Network, Asset, EventType } from '../types';
 export interface DepositConfirmedPayload {
   depositId: string;
   userId: string;
+  vaultId?: string;
   walletId: string;
   txHash: string;
   network: Network;
@@ -15,6 +16,7 @@ export interface DepositConfirmedPayload {
 export interface WithdrawalCompletedPayload {
   withdrawalId: string;
   userId: string;
+  vaultId?: string;
   network: Network;
   asset: Asset;
   grossAmount: string;
@@ -28,6 +30,7 @@ export interface WithdrawalCompletedPayload {
 export interface WithdrawalFailedPayload {
   withdrawalId: string;
   userId: string;
+  vaultId?: string;
   network: Network;
   asset: Asset;
   amount: string;

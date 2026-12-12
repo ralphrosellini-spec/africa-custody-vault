@@ -230,6 +230,7 @@ export interface WalletRecord {
   id: string;
   userId?: string | undefined;
   externalUserId?: string | undefined;
+  vaultId?: string | undefined;
   network: Network;
   asset?: Asset | undefined;
   address: string;

@@ -5,7 +5,7 @@
 import sql from 'mssql';
 import { v4 as uuidv4 } from 'uuid';
 import { Network, WalletRecord } from '../types/index';
-import { TABLES, SUPPORTED_NETWORKS } from '../utils/constants';
+import { TABLES, SUPPORTED_NETWORKS, toNumericVaultId, parseNumericVaultIndex } from '../utils/constants';
 import { logger } from '../utils/logger';
 import { getPool, transaction } from '../db/connection';
 import {
@@ -22,27 +22,76 @@ export class WalletService {
   private readonly configTable: string = TABLES.CONFIG;
 
   /**
-   * Internal helper: Get existing user DB record or atomically create one with a reserved derivation_index.
+   * Resolves a user record by external_user_id or by numeric Fireblocks-compatible vaultId (e.g. "10007" -> derivation_index 7).
    */
-  private async getOrCreateUser(externalUserId: string): Promise<{ id: string; derivationIndex: number }> {
+  public async resolveUserRecord(
+    idOrExternalUserId: string
+  ): Promise<{ id: string; externalUserId: string; derivationIndex: number } | null> {
     const pool = await getPool();
-
-    // Check if user already exists
-    const existingResult = await pool
+    const byExternal = await pool
       .request()
-      .input('externalUserId', sql.NVarChar(100), externalUserId)
+      .input('externalUserId', sql.NVarChar(100), idOrExternalUserId)
       .query(`
-        SELECT id, derivation_index AS derivationIndex
+        SELECT id, external_user_id AS externalUserId, derivation_index AS derivationIndex
         FROM ${this.usersTable}
         WHERE external_user_id = @externalUserId
       `);
 
-    if (existingResult.recordset.length > 0 && existingResult.recordset[0]) {
+    if (byExternal.recordset.length > 0 && byExternal.recordset[0]) {
+      const row = byExternal.recordset[0];
       return {
-        id: String(existingResult.recordset[0].id),
-        derivationIndex: Number(existingResult.recordset[0].derivationIndex),
+        id: String(row.id),
+        externalUserId: String(row.externalUserId),
+        derivationIndex: Number(row.derivationIndex),
       };
     }
+
+    const parsedIndex = parseNumericVaultIndex(idOrExternalUserId);
+    if (parsedIndex !== null) {
+      const byIndex = await pool
+        .request()
+        .input('derivationIndex', sql.Int, parsedIndex)
+        .query(`
+          SELECT id, external_user_id AS externalUserId, derivation_index AS derivationIndex
+          FROM ${this.usersTable}
+          WHERE derivation_index = @derivationIndex
+        `);
+
+      if (byIndex.recordset.length > 0 && byIndex.recordset[0]) {
+        const row = byIndex.recordset[0];
+        return {
+          id: String(row.id),
+          externalUserId: String(row.externalUserId),
+          derivationIndex: Number(row.derivationIndex),
+        };
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * Resolves either a numeric vaultId ("10007") or string externalUserId ("_AFC24423")
+   * into the canonical stored external_user_id.
+   */
+  public async resolveExternalUserId(idOrExternalUserId: string): Promise<string> {
+    const user = await this.resolveUserRecord(idOrExternalUserId);
+    return user ? user.externalUserId : idOrExternalUserId;
+  }
+
+  /**
+   * Internal helper: Get existing user DB record or atomically create one with a reserved derivation_index.
+   * Accepts either an external_user_id or a numeric vaultId matching an existing user's derivation_index.
+   */
+  private async getOrCreateUser(
+    externalUserId: string
+  ): Promise<{ id: string; externalUserId: string; derivationIndex: number }> {
+    const existing = await this.resolveUserRecord(externalUserId);
+    if (existing) {
+      return existing;
+    }
+
+    const parsedIndex = parseNumericVaultIndex(externalUserId);
 
     // Atomic insert with derivation index reservation
     return await transaction(async (tx) => {
@@ -50,7 +99,7 @@ export class WalletService {
         .request()
         .input('externalUserId', sql.NVarChar(100), externalUserId)
         .query(`
-          SELECT id, derivation_index AS derivationIndex
+          SELECT id, external_user_id AS externalUserId, derivation_index AS derivationIndex
           FROM ${this.usersTable} WITH (UPDLOCK, HOLDLOCK)
           WHERE external_user_id = @externalUserId
         `);
@@ -58,8 +107,27 @@ export class WalletService {
       if (lockResult.recordset.length > 0 && lockResult.recordset[0]) {
         return {
           id: String(lockResult.recordset[0].id),
+          externalUserId: String(lockResult.recordset[0].externalUserId ?? externalUserId),
           derivationIndex: Number(lockResult.recordset[0].derivationIndex),
         };
+      }
+
+      if (parsedIndex !== null) {
+        const indexLock = await tx
+          .request()
+          .input('derivationIndex', sql.Int, parsedIndex)
+          .query(`
+            SELECT id, external_user_id AS externalUserId, derivation_index AS derivationIndex
+            FROM ${this.usersTable} WITH (UPDLOCK, HOLDLOCK)
+            WHERE derivation_index = @derivationIndex
+          `);
+        if (indexLock.recordset.length > 0 && indexLock.recordset[0]) {
+          return {
+            id: String(indexLock.recordset[0].id),
+            externalUserId: String(indexLock.recordset[0].externalUserId),
+            derivationIndex: Number(indexLock.recordset[0].derivationIndex),
+          };
+        }
       }
 
       const id = uuidv4();
@@ -69,7 +137,7 @@ export class WalletService {
         .input('externalUserId', sql.NVarChar(100), externalUserId)
         .query(`
           INSERT INTO ${this.usersTable} (id, external_user_id, derivation_index, created_at, updated_at)
-          OUTPUT INSERTED.id, INSERTED.derivation_index AS derivationIndex
+          OUTPUT INSERTED.id, INSERTED.external_user_id AS externalUserId, INSERTED.derivation_index AS derivationIndex
           SELECT 
             @id,
             @externalUserId,
@@ -82,6 +150,7 @@ export class WalletService {
       const insertedRow = insertResult.recordset[0];
       return {
         id: String(insertedRow?.id ?? id),
+        externalUserId: String(insertedRow?.externalUserId ?? externalUserId),
         derivationIndex: Number(insertedRow?.derivationIndex ?? 0),
       };
     });
@@ -95,7 +164,8 @@ export class WalletService {
       throw new Error('[WalletService] externalUserId is required.');
     }
 
-    const { id: userId, derivationIndex } = await this.getOrCreateUser(externalUserId);
+    const { id: userId, externalUserId: resolvedExternalUserId, derivationIndex } = await this.getOrCreateUser(externalUserId);
+    const vaultId = derivationIndex >= 0 ? toNumericVaultId(derivationIndex) : undefined;
     const targetNetworks = networks && networks.length > 0
       ? networks
       : SUPPORTED_NETWORKS;
@@ -128,7 +198,8 @@ export class WalletService {
           createdWallets.push({
             id: String(row.id),
             userId: String(row.userId),
-            externalUserId,
+            externalUserId: resolvedExternalUserId,
+            vaultId,
             network: row.network as Network,
             address: String(row.address),
             derivationPath: String(row.derivationPath),
@@ -159,7 +230,8 @@ export class WalletService {
         createdWallets.push({
           id: walletId,
           userId,
-          externalUserId,
+          externalUserId: resolvedExternalUserId,
+          vaultId,
           network,
           address: derived.address,
           derivationPath: derived.derivationPath,
@@ -177,16 +249,18 @@ export class WalletService {
    * Get all active wallet addresses for an external user.
    */
   public async getUserWallets(externalUserId: string): Promise<WalletRecord[]> {
+    const resolvedId = await this.resolveExternalUserId(externalUserId);
     const pool = await getPool();
 
     const result = await pool
       .request()
-      .input('externalUserId', sql.NVarChar(100), externalUserId)
+      .input('externalUserId', sql.NVarChar(100), resolvedId)
       .query(`
         SELECT 
           w.id,
           w.user_id AS userId,
           u.external_user_id AS externalUserId,
+          u.derivation_index AS derivationIndex,
           w.network,
           w.asset,
           w.address,
@@ -198,32 +272,38 @@ export class WalletService {
         ORDER BY w.network ASC;
       `);
 
-    return result.recordset.map((row: Record<string, unknown>) => ({
-      id: String(row.id),
-      userId: String(row.userId),
-      externalUserId: String(row.externalUserId),
-      network: row.network as Network,
-      address: String(row.address),
-      derivationPath: String(row.derivationPath),
-      createdAt: new Date(String(row.createdAt)),
-    }));
+    return result.recordset.map((row: Record<string, unknown>) => {
+      const idx = row.derivationIndex !== undefined && row.derivationIndex !== null ? Number(row.derivationIndex) : -1;
+      return {
+        id: String(row.id),
+        userId: String(row.userId),
+        externalUserId: String(row.externalUserId),
+        vaultId: idx >= 0 ? toNumericVaultId(idx) : undefined,
+        network: row.network as Network,
+        address: String(row.address),
+        derivationPath: String(row.derivationPath),
+        createdAt: new Date(String(row.createdAt)),
+      };
+    });
   }
 
   /**
    * Get specific wallet for an external user and network.
    */
   public async getUserWalletForNetwork(externalUserId: string, network: Network): Promise<WalletRecord | null> {
+    const resolvedId = await this.resolveExternalUserId(externalUserId);
     const pool = await getPool();
 
     const result = await pool
       .request()
-      .input('externalUserId', sql.NVarChar(100), externalUserId)
+      .input('externalUserId', sql.NVarChar(100), resolvedId)
       .input('network', sql.NVarChar(20), network)
       .query(`
         SELECT 
           w.id,
           w.user_id AS userId,
           u.external_user_id AS externalUserId,
+          u.derivation_index AS derivationIndex,
           w.network,
           w.asset,
           w.address,
@@ -241,10 +321,12 @@ export class WalletService {
     }
 
     const row = result.recordset[0];
+    const idx = row.derivationIndex !== undefined && row.derivationIndex !== null ? Number(row.derivationIndex) : -1;
     return {
       id: String(row.id),
       userId: String(row.userId),
       externalUserId: String(row.externalUserId),
+      vaultId: idx >= 0 ? toNumericVaultId(idx) : undefined,
       network: row.network as Network,
       address: String(row.address),
       derivationPath: String(row.derivationPath),

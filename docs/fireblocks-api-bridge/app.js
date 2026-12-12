@@ -115,9 +115,11 @@ async function vaultRequest(method, path, bodyObj = null, apiKey = CUSTODY_API_K
 }
 
 // 1. Create Vault Account -> registers user & derives all 10 chain wallets
+// Returns numeric Fireblocks-compatible vaultId (e.g. "10008")
 export async function createVaultAccount(vaultName) {
-  await vaultRequest("POST", "/api/v1/wallets", { externalUserId: String(vaultName) });
-  return String(vaultName);
+  const wallets = await vaultRequest("POST", "/api/v1/wallets", { externalUserId: String(vaultName) });
+  const first = Array.isArray(wallets) && wallets[0] ? wallets[0] : null;
+  return String(first?.vaultId || vaultName);
 }
 
 export async function getUsers() {
@@ -131,6 +133,8 @@ export async function getVault(vaultAccountId) {
     vaultRequest("GET", `/api/v1/balance/${userId}`).catch(() => []),
     vaultRequest("GET", `/api/v1/wallets/${userId}`).catch(() => []),
   ]);
+
+  const firstWallet = Array.isArray(wallets) && wallets[0] ? wallets[0] : null;
 
   const assetsMap = new Map();
   for (const fbId of SUPPORTED_FB_IDS) {
@@ -173,8 +177,8 @@ export async function getVault(vaultAccountId) {
   }
 
   return {
-    id: String(vaultAccountId),
-    name: String(vaultAccountId),
+    id: String(firstWallet?.vaultId || vaultAccountId),
+    name: String(firstWallet?.externalUserId || vaultAccountId),
     hiddenOnUI: false,
     autoFuel: false,
     assets: Array.from(assetsMap.values()),

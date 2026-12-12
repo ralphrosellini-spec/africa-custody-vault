@@ -104,6 +104,7 @@ export function buildFireblocksWebhookPayload(envelope: CustodyVaultEvent): Reco
 
   if (envelope.eventType === EventType.DEPOSIT_CONFIRMED) {
     const userId = String(d['userId'] ?? d['externalUserId'] ?? '');
+    const vaultId = String(d['vaultId'] ?? userId);
     return {
       eventType: 'transaction.status.updated',
       data: {
@@ -115,13 +116,14 @@ export function buildFireblocksWebhookPayload(envelope: CustodyVaultEvent): Reco
         txHash: String(d['txHash'] ?? ''),
         blockInfo: { blockHash: d['blockHash'] ? String(d['blockHash']) : null },
         source: { type: 'UNKNOWN', id: '', name: '' },
-        destination: { type: 'VAULT_ACCOUNT', id: userId, name: userId },
+        destination: { type: 'VAULT_ACCOUNT', id: vaultId, name: userId },
       },
     };
   }
 
   if (envelope.eventType === EventType.WITHDRAWAL_COMPLETED) {
     const userId = String(d['externalUserId'] ?? d['userId'] ?? '');
+    const vaultId = String(d['vaultId'] ?? userId);
     const destAddr = String(d['destinationAddress'] ?? '');
     return {
       eventType: 'transaction.status.updated',
@@ -133,7 +135,7 @@ export function buildFireblocksWebhookPayload(envelope: CustodyVaultEvent): Reco
         subStatus: 'CONFIRMED',
         txHash: String(d['txHash'] ?? ''),
         blockInfo: { blockHash: d['blockHash'] ? String(d['blockHash']) : null },
-        source: { type: 'VAULT_ACCOUNT', id: userId, name: userId },
+        source: { type: 'VAULT_ACCOUNT', id: vaultId, name: userId },
         destination: { type: 'ONE_TIME_ADDRESS', id: '', name: destAddr },
       },
     };
@@ -141,6 +143,7 @@ export function buildFireblocksWebhookPayload(envelope: CustodyVaultEvent): Reco
 
   if (envelope.eventType === EventType.WITHDRAWAL_FAILED) {
     const userId = String(d['externalUserId'] ?? d['userId'] ?? '');
+    const vaultId = String(d['vaultId'] ?? userId);
     const destAddr = String(d['destinationAddress'] ?? '');
     return {
       eventType: 'transaction.status.updated',
@@ -152,7 +155,7 @@ export function buildFireblocksWebhookPayload(envelope: CustodyVaultEvent): Reco
         subStatus: String(d['reason'] ?? 'FAILED'),
         txHash: null,
         blockInfo: { blockHash: null },
-        source: { type: 'VAULT_ACCOUNT', id: userId, name: userId },
+        source: { type: 'VAULT_ACCOUNT', id: vaultId, name: userId },
         destination: { type: 'ONE_TIME_ADDRESS', id: '', name: destAddr },
       },
     };
