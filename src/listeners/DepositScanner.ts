@@ -183,13 +183,16 @@ export class DepositScanner {
     const gasLower = (this.cachedGasStation ?? '').toLowerCase();
     let recorded = 0;
 
-    // Scan wallets in small chunks of 5 to stay friendly to RPC rate limits
-    for (let i = 0; i < wallets.length; i += 5) {
-      const batch = wallets.slice(i, i + 5);
+    // Scan wallets gently (2 at a time with 120ms spacing) to stay under Alchemy CU/s limits
+    for (let i = 0; i < wallets.length; i += 2) {
+      const batch = wallets.slice(i, i + 2);
       const counts = await Promise.all(
         batch.map((w) => this.scanSingleEvmWallet(rpcUrl, w, fromHex, tokenWhitelist, nativeAsset, nativeDecimals, gasLower)),
       );
       for (const c of counts) recorded += c;
+      if (i + 2 < wallets.length) {
+        await new Promise((r) => setTimeout(r, 120));
+      }
     }
 
     this.lastScannedBlock = latestBlock;
@@ -345,7 +348,11 @@ export class DepositScanner {
     const isBlockCypher = rpcUrl.includes('api.blockcypher.com');
     let recorded = 0;
 
-    for (const wallet of wallets) {
+    for (let wi = 0; wi < wallets.length; wi++) {
+      const wallet = wallets[wi]!;
+      if (wi > 0) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
       try {
         if (isBlockCypher) {
           const res = await fetch(`${rpcUrl}/addrs/${wallet.address}?unspentOnly=true`, {
@@ -417,7 +424,11 @@ export class DepositScanner {
       : {};
     let recorded = 0;
 
-    for (const wallet of wallets) {
+    for (let wi = 0; wi < wallets.length; wi++) {
+      const wallet = wallets[wi]!;
+      if (wi > 0) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
       try {
         let hexAddr = '';
         try {
@@ -529,7 +540,11 @@ export class DepositScanner {
       return json.result;
     };
 
-    for (const wallet of wallets) {
+    for (let wi = 0; wi < wallets.length; wi++) {
+      const wallet = wallets[wi]!;
+      if (wi > 0) {
+        await new Promise((r) => setTimeout(r, 200));
+      }
       try {
         const sigs = await solRpc('getSignaturesForAddress', [wallet.address, { limit: 10 }]) as Array<{
           signature: string;

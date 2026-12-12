@@ -26,15 +26,19 @@ export class DepositListenerManager {
     const networks = getRegisteredNetworks();
     logger.info('[ListenerManager] Starting listeners', { networks });
 
+    let index = 0;
     for (const network of networks) {
-      // Start confirmation tracker for this network
+      // Stagger initial poll per network by 2.5s so all 10 chains do not burst Alchemy simultaneously
+      const initialDelayMs = 2_000 + index * 2_500;
+      index += 1;
+
       const tracker = new ConfirmationTracker(network, (healthy: boolean) => {
         this.healthMap.set(network, {
           healthy,
           lastPollAt: new Date().toISOString(),
           network,
         });
-      });
+      }, initialDelayMs);
 
       tracker.start();
       this.trackers.set(network, tracker);

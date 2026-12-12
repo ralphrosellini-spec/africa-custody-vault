@@ -27,30 +27,38 @@ export class ConfirmationTracker {
   private readonly depositScanner: DepositScanner;
   private isPolling = false;
 
-  constructor(network: string, onHealth: HealthCallback) {
+  constructor(network: string, onHealth: HealthCallback, initialDelayMs = 2_000) {
     this.network = network;
     this.onHealth = onHealth;
+    this.initialDelayMs = initialDelayMs;
     this.depositScanner = new DepositScanner(network, this.depositService);
   }
+
+  private readonly initialDelayMs: number;
+  private startTimer: NodeJS.Timeout | null = null;
 
   start(): void {
     if (this.running) return;
     this.running = true;
 
-    const initialTimer = setTimeout(() => {
+    this.startTimer = setTimeout(() => {
+      if (!this.running) return;
       void this.poll();
-    }, 2_000);
-    if (typeof initialTimer.unref === 'function') initialTimer.unref();
-
-    this.intervalId = setInterval(() => {
-      void this.poll();
-    }, POLL_INTERVAL_MS);
+      this.intervalId = setInterval(() => {
+        void this.poll();
+      }, POLL_INTERVAL_MS);
+    }, this.initialDelayMs);
+    if (typeof this.startTimer.unref === 'function') this.startTimer.unref();
 
     logger.info('[ConfirmationTracker] Started', { network: this.network });
   }
 
   stop(): void {
     this.running = false;
+    if (this.startTimer) {
+      clearTimeout(this.startTimer);
+      this.startTimer = null;
+    }
     if (this.intervalId) {
       clearInterval(this.intervalId);
       this.intervalId = null;
