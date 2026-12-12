@@ -133,19 +133,50 @@ export async function getVault(vaultAccountId) {
   ]);
 
   const assetsMap = new Map();
+  for (const fbId of SUPPORTED_FB_IDS) {
+    assetsMap.set(fbId, {
+      id: fbId,
+      total: "0",
+      balance: "0",
+      available: "0",
+      pending: "0",
+      frozen: "0",
+      lockedAmount: "0",
+    });
+  }
   for (const w of Array.isArray(wallets) ? wallets : []) {
     const fbId = toFireblocksAssetId(w.network, w.network);
-    assetsMap.set(fbId, { id: fbId, total: "0", available: "0", pending: "0", frozen: "0" });
+    if (!assetsMap.has(fbId)) {
+      assetsMap.set(fbId, {
+        id: fbId,
+        total: "0",
+        balance: "0",
+        available: "0",
+        pending: "0",
+        frozen: "0",
+        lockedAmount: "0",
+      });
+    }
   }
   for (const b of Array.isArray(balances) ? balances : []) {
     const fbId = toFireblocksAssetId(b.asset, b.network);
     const bal = String(b.availableBalance ?? "0");
-    assetsMap.set(fbId, { id: fbId, total: bal, available: bal, pending: "0", frozen: "0" });
+    assetsMap.set(fbId, {
+      id: fbId,
+      total: bal,
+      balance: bal,
+      available: bal,
+      pending: "0",
+      frozen: "0",
+      lockedAmount: "0",
+    });
   }
 
   return {
     id: String(vaultAccountId),
     name: String(vaultAccountId),
+    hiddenOnUI: false,
+    autoFuel: false,
     assets: Array.from(assetsMap.values()),
   };
 }
@@ -223,9 +254,11 @@ export async function getVaultAsset(vaultAccountId, assetId) {
   return {
     id: assetId,
     total: bal.totalBalance,
+    balance: bal.totalBalance,
     available: bal.availableBalance,
     pending: "0",
     frozen: "0",
+    lockedAmount: "0",
   };
 }
 
