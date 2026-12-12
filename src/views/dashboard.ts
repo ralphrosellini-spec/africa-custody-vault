@@ -604,6 +604,10 @@ export function getDashboardHtml(): string {
     </button>
 
     <div class="nav-label">Governance</div>
+    <button class="nav-btn" data-tab="webhooks">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/></svg>
+      Webhooks &amp; Callbacks
+    </button>
     <button class="nav-btn" data-tab="treasury">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
       Treasury &amp; Controls
@@ -858,7 +862,57 @@ export function getDashboardHtml(): string {
         </div>
       </section>
 
-      <!-- ==================== TAB 4: TREASURY & CONTROLS ==================== -->
+      <!-- ==================== TAB 4: WEBHOOKS ==================== -->
+      <section id="tab-webhooks" class="tab-view">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <div class="card-title">Configured Outbound Webhook Endpoint</div>
+              <div class="card-sub">Signed transaction status callbacks sent to AfricaCrypto exchange</div>
+            </div>
+            <div style="display:flex; gap:0.55rem; flex-wrap:wrap;">
+              <button id="refreshWebhooksBtn" type="button" class="btn btn-secondary btn-sm">Refresh</button>
+              <button id="sendTestWebhookBtn" type="button" class="btn btn-primary btn-sm">Send Live Test Ping</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:0.85rem; margin-bottom:1rem;">
+            <div style="background:#090e1a; border:1px solid var(--border); border-radius:10px; padding:0.85rem;">
+              <div style="font-size:0.72rem; color:var(--dim); font-weight:700; text-transform:uppercase;">Target Webhook URL</div>
+              <div id="whTargetUrl" class="mono" style="margin-top:4px; word-break:break-all; color:#38bdf8;">Loading...</div>
+            </div>
+            <div style="background:#090e1a; border:1px solid var(--border); border-radius:10px; padding:0.85rem;">
+              <div style="font-size:0.72rem; color:var(--dim); font-weight:700; text-transform:uppercase;">Signature &amp; Format Mode</div>
+              <div id="whModeInfo" style="margin-top:4px; font-weight:700;">—</div>
+            </div>
+            <div style="background:#090e1a; border:1px solid var(--border); border-radius:10px; padding:0.85rem;">
+              <div style="font-size:0.72rem; color:var(--dim); font-weight:700; text-transform:uppercase;">JWS Key &amp; Retries</div>
+              <div id="whKeyInfo" class="mono" style="margin-top:4px;">—</div>
+            </div>
+          </div>
+
+          <pre id="whPingResultPre" class="console" style="display:none; margin-bottom:1rem;"></pre>
+
+          <div class="card-head" style="margin-top:0.5rem;">
+            <div>
+              <div class="card-title" style="font-size:0.95rem;">Outbound Webhook Delivery Log</div>
+              <div class="card-sub">Live HTTP callback status codes &amp; notification payloads (since last server start)</div>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Event Type</th><th>Event ID</th><th>HTTP Status</th><th>Attempts</th><th>Delivered At</th><th>Payload Preview</th></tr>
+              </thead>
+              <tbody id="whDeliveriesBody">
+                <tr><td colspan="6" style="color:var(--muted); text-align:center;">Click Webhooks tab or Refresh to load delivery history...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: TREASURY & CONTROLS ==================== -->
       <section id="tab-treasury" class="tab-view">
         <div class="split-grid">
           <div class="card">
@@ -1071,6 +1125,7 @@ export function getDashboardHtml(): string {
         overview: 'Custody Overview & Omnibus Reserves',
         vaults: 'Vault Users & HD Deposit Wallets',
         transactions: 'Live Custody Transaction Ledger',
+        webhooks: 'Outbound Webhooks & Notification Activity',
         treasury: 'Treasury, Omnibus Payout & Circuit Breaker',
         assets: 'Phase 1 Asset Directory & Developer Sandbox'
       };
@@ -1086,6 +1141,7 @@ export function getDashboardHtml(): string {
       document.getElementById('sidebar').classList.remove('open');
       if (tabName === 'vaults') loadUsers();
       if (tabName === 'transactions') loadTransactions();
+      if (tabName === 'webhooks') loadWebhooks();
     }
 
     async function apiJson(url, opts) {
@@ -1480,7 +1536,67 @@ export function getDashboardHtml(): string {
     document.getElementById('closeUserDetailBtn').addEventListener('click', function() {
       document.getElementById('userDetailCard').style.display = 'none';
     });
+    async function loadWebhooks() {
+      try {
+        var res = await apiJson('/admin-portal/webhooks');
+        var d = res.data || {};
+        var cfg = d.config || {};
+        document.getElementById('whTargetUrl').textContent = cfg.targetUrl || 'Not configured';
+        document.getElementById('whModeInfo').innerHTML =
+          (cfg.mode === 'fireblocks'
+            ? '<span class="pill pill-ok">Fireblocks JWS (RS256)</span>'
+            : '<span class="pill pill-info">Custody HMAC</span>');
+        document.getElementById('whKeyInfo').textContent =
+          (cfg.keyId || 'key') + ' • ' + (cfg.jwsKeyLoaded ? 'Private Key Loaded' : 'Key Missing') + ' • Max Retries: ' + (cfg.maxRetries || 5);
+
+        var list = d.deliveries || [];
+        var tbody = document.getElementById('whDeliveriesBody');
+        if (!list.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="color:var(--muted); text-align:center;">No webhook callbacks recorded yet in this uptime window. Click "Send Live Test Ping" to verify.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = list.map(function(x) {
+          var badge = x.ok
+            ? '<span class="pill pill-ok">HTTP ' + esc(x.httpStatus || 200) + ' OK</span>'
+            : '<span class="pill pill-danger">FAILED (' + esc(x.httpStatus || 'ERR') + ')</span>';
+          return '<tr>' +
+            '<td><strong>' + esc(x.eventType) + '</strong></td>' +
+            '<td class="mono">' + esc(shortHash(x.eventId)) + '</td>' +
+            '<td>' + badge + '</td>' +
+            '<td class="mono">' + esc(x.attempts) + '</td>' +
+            '<td class="mono" style="color:var(--muted);">' + esc(fmtDate(x.deliveredAt)) + '</td>' +
+            '<td class="mono" style="color:var(--muted); max-width:340px; word-break:break-all;">' + esc(x.payloadPreview || '') + '</td>' +
+          '</tr>';
+        }).join('');
+      } catch (err) {
+        toast('Error loading webhooks: ' + err.message, true);
+      }
+    }
+
+    async function sendTestWebhookPing() {
+      var btn = document.getElementById('sendTestWebhookBtn');
+      var pre = document.getElementById('whPingResultPre');
+      btn.disabled = true;
+      btn.textContent = 'Pinging Webhook...';
+      try {
+        var res = await apiJson('/admin-portal/webhooks/test', { method: 'POST' });
+        pre.style.display = 'block';
+        pre.textContent = JSON.stringify(res.data, null, 2);
+        toast(res.data.ok ? ('Webhook returned HTTP ' + res.data.httpStatus) : ('Webhook returned HTTP ' + (res.data.httpStatus || 'Error')), !res.data.ok);
+        loadWebhooks();
+      } catch (err) {
+        pre.style.display = 'block';
+        pre.textContent = 'ERROR: ' + err.message;
+        toast('Webhook ping failed: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Send Live Test Ping';
+      }
+    }
+
     document.getElementById('refreshTxBtn').addEventListener('click', loadTransactions);
+    document.getElementById('refreshWebhooksBtn').addEventListener('click', loadWebhooks);
+    document.getElementById('sendTestWebhookBtn').addEventListener('click', sendTestWebhookPing);
     document.getElementById('quickPauseBtn').addEventListener('click', function() { setEmergencyPause(true); });
     document.getElementById('quickResumeBtn').addEventListener('click', function() { setEmergencyPause(false); });
     document.getElementById('pauseBtn').addEventListener('click', function() { setEmergencyPause(true); });

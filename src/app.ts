@@ -337,6 +337,26 @@ export function createApp(): express.Application {
     }
   });
 
+  app.get('/admin-portal/webhooks', portalAuth, (_req: Request, res: Response) => {
+    res.json({
+      success: true,
+      data: {
+        config: eventEmitter.getWebhookConfig(),
+        deliveries: eventEmitter.getDeliveryLogs(),
+        recentEvents: eventEmitter.getRecentEvents(),
+      },
+    });
+  });
+
+  app.post('/admin-portal/webhooks/test', portalAuth, async (_req: Request, res: Response) => {
+    try {
+      const result = await eventEmitter.sendTestWebhookPing();
+      res.json({ success: true, data: result });
+    } catch (err) {
+      res.status(500).json({ success: false, error: err instanceof Error ? err.message : String(err) });
+    }
+  });
+
   app.post('/admin-portal/sweep', portalAuth, async (req: Request, res: Response) => {
     const parsed = sweepSchema.safeParse(req.body);
     if (!parsed.success) {

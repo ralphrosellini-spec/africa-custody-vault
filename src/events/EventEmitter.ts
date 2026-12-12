@@ -126,12 +126,151 @@ export class CustodyEventEmitter {
   }
 
   private recentEvents: CustodyVaultEvent[] = [];
+  private deliveryLogs: Array<{
+    eventId: string;
+    eventType: string;
+    targetUrl: string;
+    mode: string;
+    httpStatus: number | null;
+    ok: boolean;
+    attempts: number;
+    deliveredAt: string;
+    error: string | null;
+    payloadPreview: string;
+  }> = [];
 
   /**
    * Return recent emitted events (up to 50) for monitoring and audits.
    */
   public getRecentEvents(): CustodyVaultEvent[] {
     return [...this.recentEvents];
+  }
+
+  public getWebhookConfig(): {
+    targetUrl: string | null;
+    mode: string;
+    keyId: string;
+    jwsKeyLoaded: boolean;
+    maxRetries: number;
+  } {
+    const targetUrl = config.WEBHOOK_AFRICACRYPTO_URL ?? null;
+    const mode =
+      config.WEBHOOK_MODE === 'fireblocks' || (targetUrl?.includes('/fireblocks/webhook') ?? false)
+        ? 'fireblocks'
+        : 'custody-hmac';
+    const jwsKeyLoaded = Boolean(loadJwsPrivateKey(config.WEBHOOK_JWS_PRIVATE_KEY_PATH));
+    return {
+      targetUrl,
+      mode,
+      keyId: config.WEBHOOK_JWS_KEY_ID,
+      jwsKeyLoaded,
+      maxRetries: config.WEBHOOK_MAX_RETRIES,
+    };
+  }
+
+  public getDeliveryLogs() {
+    return [...this.deliveryLogs];
+  }
+
+  private recordDelivery(entry: {
+    eventId: string;
+    eventType: string;
+    targetUrl: string;
+    mode: string;
+    httpStatus: number | null;
+    ok: boolean;
+    attempts: number;
+    error: string | null;
+    payloadPreview: string;
+  }): void {
+    this.deliveryLogs.unshift({
+      ...entry,
+      deliveredAt: new Date().toISOString(),
+    });
+    if (this.deliveryLogs.length > 50) {
+      this.deliveryLogs.pop();
+    }
+  }
+
+  public async sendTestWebhookPing(): Promise<{
+    ok: boolean;
+    httpStatus: number | null;
+    responseText: string;
+    targetUrl: string | null;
+    sentAt: string;
+  }> {
+    const webhookUrl = config.WEBHOOK_AFRICACRYPTO_URL ?? null;
+    if (!webhookUrl) {
+      return {
+        ok: false,
+        httpStatus: null,
+        responseText: 'WEBHOOK_AFRICACRYPTO_URL is not configured',
+        targetUrl: null,
+        sentAt: new Date().toISOString(),
+      };
+    }
+
+    const eventId = `ping-${uuidv4()}`;
+    const timestamp = new Date().toISOString();
+    const useFireblocks =
+      config.WEBHOOK_MODE === 'fireblocks' || webhookUrl.includes('/fireblocks/webhook');
+
+    const bodyObj = useFireblocks
+      ? {
+          id: eventId,
+          eventType: 'custody.webhook.ping',
+          createdAt: Date.now(),
+          data: { id: eventId, status: 'PING', source: 'custody-vault-admin' },
+        }
+      : {
+          eventId,
+          eventType: 'custody.webhook.ping',
+          timestamp,
+          data: { status: 'PING', source: 'custody-vault-admin' },
+        };
+
+    const body = JSON.stringify(bodyObj);
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (useFireblocks) {
+      const pem = loadJwsPrivateKey(config.WEBHOOK_JWS_PRIVATE_KEY_PATH);
+      if (pem) {
+        headers['fireblocks-webhook-signature'] = signFireblocksDetachedJws(
+          body,
+          pem,
+          config.WEBHOOK_JWS_KEY_ID,
+        );
+      }
+    } else {
+      const sig = this.generateHmacSignature(`${timestamp}.${eventId}.custody.webhook.ping.${JSON.stringify(bodyObj.data)}`);
+      headers['X-Vault-Signature'] = `sha256=${sig}`;
+    }
+
+    const res = await fetch(webhookUrl, {
+      method: 'POST',
+      headers,
+      body,
+      signal: AbortSignal.timeout(10_000),
+    });
+    const responseText = await res.text().catch(() => '');
+    this.recordDelivery({
+      eventId,
+      eventType: 'custody.webhook.ping',
+      targetUrl: webhookUrl,
+      mode: useFireblocks ? 'fireblocks' : 'custody-hmac',
+      httpStatus: res.status,
+      ok: res.ok,
+      attempts: 1,
+      error: res.ok ? null : responseText.slice(0, 200),
+      payloadPreview: body.slice(0, 260),
+    });
+
+    return {
+      ok: res.ok,
+      httpStatus: res.status,
+      responseText,
+      targetUrl: webhookUrl,
+      sentAt: new Date().toISOString(),
+    };
   }
 
   /**
@@ -243,6 +382,12 @@ export class CustodyEventEmitter {
     maxAttempts: number,
   ): Promise<boolean> {
     const { body, headers } = this.buildOutboundRequest(webhookUrl, envelope);
+    const mode =
+      config.WEBHOOK_MODE === 'fireblocks' || webhookUrl.includes('/fireblocks/webhook')
+        ? 'fireblocks'
+        : 'custody-hmac';
+    let lastStatus: number | null = null;
+    let lastError: string | null = null;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       const controller = new AbortController();
@@ -260,21 +405,35 @@ export class CustodyEventEmitter {
         });
 
         clearTimeout(timeoutId);
+        lastStatus = response.status;
 
         if (response.ok) {
           logger.info(
             `[EventEmitter] Webhook delivered [${envelope.eventType}] ID: ${envelope.eventId}: HTTP ${response.status}`,
           );
+          this.recordDelivery({
+            eventId: envelope.eventId,
+            eventType: envelope.eventType,
+            targetUrl: webhookUrl,
+            mode,
+            httpStatus: response.status,
+            ok: true,
+            attempts: attempt,
+            error: null,
+            payloadPreview: body.slice(0, 260),
+          });
           return true;
         }
 
         const responseText = await response.text().catch(() => '');
+        lastError = responseText.slice(0, 200) || `HTTP ${response.status}`;
         logger.warn(
           `[EventEmitter] Webhook HTTP ${response.status} on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${responseText}`,
         );
       } catch (err: unknown) {
         clearTimeout(timeoutId);
         const errorMessage = err instanceof Error ? err.message : String(err);
+        lastError = errorMessage;
         logger.warn(
           `[EventEmitter] Webhook error on attempt ${attempt}/${maxAttempts} [${envelope.eventType}]: ${errorMessage}`,
         );
@@ -285,6 +444,18 @@ export class CustodyEventEmitter {
         await new Promise((resolve) => setTimeout(resolve, delay));
       }
     }
+
+    this.recordDelivery({
+      eventId: envelope.eventId,
+      eventType: envelope.eventType,
+      targetUrl: webhookUrl,
+      mode,
+      httpStatus: lastStatus,
+      ok: false,
+      attempts: maxAttempts,
+      error: lastError,
+      payloadPreview: body.slice(0, 260),
+    });
 
     return false;
   }
